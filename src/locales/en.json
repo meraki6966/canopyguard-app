@@ -271,13 +271,27 @@
   },
   "pdf": {
     "title": "EXECUTIVE RISK REPORT",
-    "overall_score": "Overall Score",
-    "seo_score": "SEO Visibility",
-    "aeo_score": "AEO Readiness",
-    "geo_score": "GEO Citability",
-    "security_score": "Security Posture",
-    "top_actions": "Top Actions to Resolve",
-    "risks_summary_title": "Executive Summary: Business Risks",
+    "overall_score": "overall, out of 100",
+    "seo_score": "Search engines (SEO)",
+    "aeo_score": "Answer engines (AEO)",
+    "geo_score": "AI citations (GEO)",
+    "security_score": "Security",
+    "top_actions": "Fix these first",
+    "verdict_clear": "No urgent problems turned up.",
+    "verdict_one": "One thing to fix first.",
+    "verdict_some": "{{n}} things to fix first.",
+    "rings_note": "Each ring is one score, in the order listed, from the outside in.",
+    "lost_title": "Where security lost points",
+    "lost_note": "The largest deductions across the security layers. Points come off that layer's own score, not the overall score.",
+    "quick_title": "The basics",
+    "insights_title": "Also worth knowing",
+    "yes": "Yes",
+    "no": "No",
+    "findings_note": "The main security findings, most serious first. OWASP labels sort web findings by OWASP Top 10:2025 category. They do not mean a full OWASP test was run.",
+    "layers_title": "Security, layer by layer",
+    "layers_note": "What we read from outside the site, and what took points off each layer.",
+    "owner_only": "Private paths, sensitive files and database access are checked only after the owner proves the site is theirs.",
+    "risks_summary_title": "What it means for the business",
     "risks": {
       "traffic_leak_title": "AI use without citation",
       "traffic_leak_desc": "AI crawlers can read your content with no llms.txt file, or no AI rules in robots.txt, to guide them. AI tools may answer from your pages without linking back to you.",
@@ -297,13 +311,13 @@
       "foundation_crack_unmeasured": "We could not check the certificate and headers on this scan."
     },
     "status": {
-      "critical": "Critical Risk",
-      "warning": "Warning",
-      "secured": "Secured"
+      "critical": "Critical risk",
+      "warning": "Needs attention",
+      "secured": "No problem found"
     },
     "cta_title": "Need these resolved?",
     "cta_desc": "I fix the risks in this report for clients every week. Book a free 30-minute call to go through yours.",
-    "cta_btn": "BOOK A FREE WALKTHROUGH",
-    "footer": "Canopy Guard · Built by Soulful Tech™ · merakislove.com · Automated external scan"
+    "cta_btn": "Book a free walkthrough",
+    "footer": "Canopy Guard is built by Soulful Tech™, merakislove.com. This report comes from an automated scan of public pages and records."
   }
 }

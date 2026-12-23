@@ -28,6 +28,7 @@ function buildRows(r) {
   const h1 = num(hs?.h1_count);
   const meta = bool(hs?.missing_meta_descriptions);
   const spoof = bool(crawl?.spoofed_agent_vulnerability);
+  const crawlDelay = bool(crawl?.rate_limiting_active);
   const llms = typeof geo?.llms_txt_status === "string" ? geo.llms_txt_status : null;
   // The whole title up to 70 characters, a little past the 60 a search result
   // shows. A longer one is cut with an ellipsis so the cut is visible.
@@ -56,18 +57,21 @@ function buildRows(r) {
 
     metric("geo", "chunking_eff", "Chunking Efficiency", num(geo?.chunking_efficiency), "pct"),
     metric("geo", "citation_prec", "Citation Precision", num(geo?.citation_metrics?.precision_rate), "pct"),
-    metric("geo", "market_share", "Market Share Gap", num(geo?.market_share_gap), "pct"),
     check("geo", "llms_txt", "llms.txt", llms === null ? null : llms === "PRESENT_ROOT", "llms_txt"),
 
     check("security", "tls_valid", "TLS Valid", bool(sec?.tls?.valid)),
     check("security", "hsts", "HSTS", bool(sec?.tls?.hsts)),
     check("security", "https_redirect", "HTTPS Redirect", bool(sec?.tls?.redirectsToHttps)),
     metric("security", "robots_policy", "Robots Policy", typeof crawl?.robots_policy === "string" ? crawl.robots_policy : null, "text"),
-    check("security", "agent_spoofing", "Agent Spoofing", spoof === null ? null : !spoof),
-    check("security", "rate_limiting", "Rate Limiting", bool(crawl?.rate_limiting_active)),
+    // Two facts about robots.txt. Neither shows how the server treats a bot, so
+    // neither is a pass or a fail.
+    metric("security", "ai_bot_rules", "AI Crawler Rules", spoof === null ? null : spoof ? "None" : "Set", "text"),
+    metric("security", "crawl_delay", "Crawl-Delay Line", crawlDelay === null ? null : crawlDelay ? "Set" : "None", "text"),
     metric("security", "exposed_endpoints", "Exposed Endpoints", count(app?.exposed_endpoints), "count"),
     metric("security", "missing_headers", "Missing Headers", count(app?.missing_secure_headers), "count"),
-    metric("security", "known_cves", "Known CVEs", count(app?.vulnerabilities), "count"),
+    // Libraries on the page matched to a published CVE. The engine's
+    // application_security.vulnerabilities is server software named in a header.
+    metric("security", "vulnerable_libs", "Vulnerable Libraries", count(r?.security_enhanced?.html?.vulnerable_libraries), "count"),
   ];
 }
 

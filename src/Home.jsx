@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { POSTS } from "./blog/posts.js";
+import { WatchOffer } from "./components/WatchOffer";
 import "./home.css";
 
 const DM_FONTS =
@@ -425,7 +426,7 @@ export default function Home({ domain, setDomain, startScan, scanError, inputRef
               <div className="pricing-badge">ALWAYS FREE</div>
               <div className="pricing-name">Site Audit</div>
               <div className="pricing-price">$0</div>
-              <div className="pricing-period">No account and no scan limit.</div>
+              <div className="pricing-period">No account needed.</div>
               <ul className="pricing-features">
                 <li>Full SEO score with specific findings</li>
                 <li>AEO and GEO readiness scores</li>
@@ -436,6 +437,7 @@ export default function Home({ domain, setDomain, startScan, scanError, inputRef
               </ul>
               <button className="btn-scan" style={{ width: "100%", padding: 14, borderRadius: "var(--r-sm)" }} onClick={scanOrFocus}>Scan My Site Free</button>
             </div>
+            <WatchOffer>
             <div className="pricing-card" id="watch-plan">
               <div className="pricing-badge">WEEKLY</div>
               <div className="pricing-name">Canopy Guard Watch</div>
@@ -451,6 +453,7 @@ export default function Home({ domain, setDomain, startScan, scanError, inputRef
               <button className="btn-scan" style={{ width: "100%", padding: 14, borderRadius: "var(--r-sm)" }} onClick={scanOrFocus}>Scan first, then add Watch</button>
               <div className="next-step-note">Watch signup sits under every report.</div>
             </div>
+            </WatchOffer>
             <div className="pricing-card featured">
               <div className="pricing-badge">HIRE ADAM</div>
               <div className="pricing-name" style={{ color: "var(--forest)" }}>Implementation Services</div>
@@ -462,7 +465,6 @@ export default function Home({ domain, setDomain, startScan, scanError, inputRef
                 <li>Security hardening and header setup</li>
                 <li>Schema markup and structured data</li>
                 <li>Content strategy from audit findings</li>
-                <li>Help fixing what Watch finds</li>
               </ul>
               <a href={CALENDLY} target="_blank" rel="noopener noreferrer" className="btn-green" style={{ display: "block", textAlign: "center", padding: 14, borderRadius: "var(--r-sm)" }}>Book a call</a>
               <div className="next-step-note">Bring your audit to the call so we can work from what it found.</div>
@@ -496,7 +498,7 @@ export default function Home({ domain, setDomain, startScan, scanError, inputRef
             </div>
             <div className="faq-item">
               <div className="faq-q">What does the security scan check?</div>
-              <div className="faq-a">Across ten security layers it covers TLS, DNS, HTTP headers, HTML vulnerabilities, and exposed paths, plus five expanded checks: <strong>malware and reputation</strong> (Google Safe Browsing and common blacklists, reported as Clean, Flagged, or Blacklisted); an <strong>expanded footprint</strong> (Subresource Integrity on scripts and stylesheets, Secure and HttpOnly cookie flags, full TLS cipher-suite enumeration with weak-cipher warnings, and certificate transparency log presence); <strong>DNS and email depth</strong> (exact SPF mechanisms and qualifier strength, DMARC policy of none, quarantine, or reject, and registrar lock with days until expiration, with domains expiring within 60 days flagged as a hijacking risk); <strong>exposed sensitive file detection</strong> for paths like /.env, /.git/config, /wp-config.php.bak, /.aws/credentials, and /admin, where any publicly accessible path is reported as Critical; and <strong>Supabase anonymous exposure detection</strong>, which uses the public key in your site's own code to ask whether common tables can be read by anyone, without collecting any rows, and reports a readable table as Critical (Row Level Security disabled or misconfigured). The checks for exposed files, open Supabase tables, weak ciphers and risky server settings run only after you prove you own the site. No check writes to a site or changes anything on it.</div>
+              <div className="faq-a">Across ten security layers it covers TLS, DNS, HTTP headers, HTML vulnerabilities, and exposed paths, plus five expanded checks: <strong>malware and reputation</strong> (common public blacklists, reported as Clean, Flagged, or Blacklisted); an <strong>expanded footprint</strong> (Subresource Integrity on scripts and stylesheets, Secure and HttpOnly cookie flags, full TLS cipher-suite enumeration with weak-cipher warnings, and certificate transparency log presence); <strong>DNS and email depth</strong> (exact SPF mechanisms and qualifier strength, DMARC policy of none, quarantine, or reject, and registrar lock with days until expiration, with domains expiring within 60 days flagged as a hijacking risk); <strong>exposed sensitive file detection</strong> for paths like /.env, /.git/config, /wp-config.php.bak, /.aws/credentials, and /admin, where any publicly accessible path is reported as Critical; and <strong>Supabase anonymous exposure detection</strong>, which uses the public key in your site's own code to ask whether common tables can be read by anyone, without collecting any rows, and reports a readable table as Critical (Row Level Security disabled or misconfigured). The checks for exposed files, open Supabase tables, weak ciphers and risky server settings run only after you prove you own the site. No check writes to a site or changes anything on it.</div>
             </div>
             <div className="faq-item">
               <div className="faq-q">My score is low. What do I do next?</div>

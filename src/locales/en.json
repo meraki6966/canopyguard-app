@@ -1,13 +1,13 @@
 {
   "risks": {
     "traffic_leak_title": "AI use without citation",
-    "traffic_leak_desc": "Robots.txt is permissive with no llms.txt. AI scrapers can ingest your content without citation guidance.",
+    "traffic_leak_desc": "Your robots.txt sets no rules for AI crawlers and there is no llms.txt. AI tools can read your pages with no guidance on how to credit them.",
     "blind_assistants_title": "Hard for AI assistants to cite",
-    "blind_assistants_desc": "No llms.txt found. Your content may be summarized by AI engines but never cited.",
+    "blind_assistants_desc": "No llms.txt found. AI assistants get no map of your site or note on how to cite it.",
     "exposed_endpoints_title": "Exposed Endpoints",
     "exposed_endpoints_desc_suffix": "path(s) accessible:",
     "provenance_risk_title": "Provenance Risk",
-    "provenance_risk_desc": "Your content allows AI training sets to ingest without linking back."
+    "provenance_risk_desc": "The page names no author or publisher in its markup, so AI tools have less to credit."
   },
   "ui": {
     "title": "Canopy Guard",
@@ -175,17 +175,16 @@
       "qa_density": "Q&A Density",
       "chunking_eff": "Chunking Efficiency",
       "citation_prec": "Citation Precision",
-      "market_share": "Market Share Gap",
       "llms_txt": "llms.txt",
       "tls_valid": "TLS Valid",
       "hsts": "HSTS",
       "https_redirect": "HTTPS Redirect",
       "robots_policy": "Robots Policy",
-      "agent_spoofing": "Agent Spoofing",
-      "rate_limiting": "Rate Limiting",
+      "ai_bot_rules": "AI Crawler Rules",
+      "crawl_delay": "Crawl-Delay Line",
       "exposed_endpoints": "Exposed Endpoints",
       "missing_headers": "Missing Headers",
-      "known_cves": "Known CVEs"
+      "vulnerable_libs": "Vulnerable Libraries"
     },
     "cta": {
       "get_full_title": "Get your full",
@@ -264,11 +263,11 @@
     "risks_summary_title": "Executive Summary: Business Risks",
     "risks": {
       "traffic_leak_title": "AI use without citation",
-      "traffic_leak_desc": "Your site lets AI crawlers read your content and has no llms.txt file or balanced robots.txt to guide them. AI models can train on your pages or answer from them without citing or linking back to you, which costs you traffic.",
+      "traffic_leak_desc": "AI crawlers can read your content with no llms.txt file, or no AI rules in robots.txt, to guide them. AI tools may answer from your pages without linking back to you.",
       "blind_assistants_title": "Hard for AI assistants to cite",
-      "blind_assistants_desc": "The site has no FAQ schema or JSON-LD markup, so ChatGPT and other AI search tools have little structured content to quote. People who search by voice or chat are unlikely to see your pages.",
-      "exposed_endpoints_title": "Exposed paths and weak rate limits",
-      "exposed_endpoints_desc": "Ports, database endpoints, or server paths are reachable from the public web with weak rate limits. Scraper bots and botnets can use them to pull data and slow the server.",
+      "blind_assistants_desc": "FAQ schema, or all JSON-LD markup, is missing. ChatGPT and other AI search tools have less structured content to quote from the page.",
+      "exposed_endpoints_title": "Exposed paths",
+      "exposed_endpoints_desc": "Checks whether server paths that should be private, such as configuration files, backups and admin pages, answer a request from the public web. This check runs only when the owner has verified the site.",
       "foundation_crack_title": "Missing basic protections",
       "foundation_crack_desc": "Basic security settings are missing, including HTTP response headers such as CSP, HSTS and X-Frame-Options, or TLS validation. That leaves the site open to clickjacking and cross-site scripting, and browsers may show warnings that hurt search rankings."
     },
@@ -280,6 +279,6 @@
     "cta_title": "Need these resolved?",
     "cta_desc": "I fix the risks in this report for clients every week. Book a free 30-minute call to go through yours.",
     "cta_btn": "BOOK A FREE WALKTHROUGH",
-    "footer": "Canopy Guard · Built by Soulful Tech™ · merakislove.com · CISSP Certified Audit"
+    "footer": "Canopy Guard · Built by Soulful Tech™ · merakislove.com · Automated external scan"
   }
 }

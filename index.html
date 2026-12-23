@@ -144,7 +144,7 @@
           "name": "Does scanning my site affect its performance or SEO?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "No. Canopy Guard reads only publicly available information, the same data any search engine crawler sees. We do not touch your server, database, or code. Running a scan has zero impact on your site performance or rankings."
+            "text": "No. A free scan reads your page, a few public files like robots.txt, and public records about your domain. It makes a small number of ordinary requests, so visitors will not notice it, and it does not affect your rankings. Checks that look for exposed files or open database tables run only after you prove you own the site."
           }
         },
         {
@@ -160,7 +160,7 @@
           "name": "What does Canopy Guard's security scan check for?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Across ten security layers, Canopy Guard checks TLS and certificates, DNS, HTTP headers, HTML vulnerabilities, and exposed paths, plus five expanded capabilities: malware and reputation scanning against Google Safe Browsing and common blacklists (reported as Clean, Flagged, or Blacklisted); an expanded footprint covering Subresource Integrity on scripts and stylesheets, Secure and HttpOnly cookie flags, full TLS cipher-suite enumeration with weak-cipher warnings, and certificate transparency log presence; expanded DNS and email depth that parses SPF mechanisms and qualifiers, reports the DMARC policy as none, quarantine, or reject, and checks registrar lock and days until expiration (flagging domains expiring within 60 days as a hijacking risk); exposed sensitive file detection for paths like /.env, /.git/config, /wp-config.php.bak, /.aws/credentials, and /admin, reporting any publicly accessible path as Critical; and Supabase anonymous exposure detection, which replays a Supabase anon key shipped in the site's own client code, read-only, against common table names and reports any table that returns live rows to an anonymous request as Critical, meaning Row Level Security is disabled or misconfigured. Every check is passive and read-only, and each finding identifies the exposure condition associated with a MITRE ATT&CK technique."
+            "text": "Across ten security layers, Canopy Guard checks TLS and certificates, DNS, HTTP headers, HTML vulnerabilities, and exposed paths, plus five expanded capabilities: malware and reputation scanning against Google Safe Browsing and common blacklists (reported as Clean, Flagged, or Blacklisted); an expanded footprint covering Subresource Integrity on scripts and stylesheets, Secure and HttpOnly cookie flags, full TLS cipher-suite enumeration with weak-cipher warnings, and certificate transparency log presence; expanded DNS and email depth that parses SPF mechanisms and qualifiers, reports the DMARC policy as none, quarantine, or reject, and checks registrar lock and days until expiration (flagging domains expiring within 60 days as a hijacking risk); exposed sensitive file detection for paths like /.env, /.git/config, /wp-config.php.bak, /.aws/credentials, and /admin, reporting any publicly accessible path as Critical; and Supabase anonymous exposure detection, which uses the public key in the site's own code to ask whether common tables can be read by anyone, without collecting any rows, and reports a readable table as Critical, meaning Row Level Security is disabled or misconfigured. The checks for exposed files, open Supabase tables, weak ciphers and risky server settings run only after you prove you own the site. No check writes to a site or changes anything on it. Each finding identifies the exposure condition associated with a MITRE ATT&CK technique."
           }
         },
         {
@@ -184,7 +184,7 @@
           "name": "Is my site data private?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Yes. Canopy Guard only scans publicly available data, the same information any search engine sees. We do not store your site's private content, login credentials, or analytics. We do store your scan results for 90 days so your report link keeps working. The link cannot be guessed, and anyone who has it can view that report. See our Privacy Policy for full details."
+            "text": "Yes. We do not log in to your site, and we do not store your site's private content, login credentials, or analytics. We do store your scan results for 90 days so your report link keeps working. The link cannot be guessed, and anyone who has it can view that report. See our Privacy Policy for full details."
           }
         },
         {

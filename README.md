@@ -1,16 +1,18 @@
-# React + Vite
+# Canopy Guard app
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+The website and report view for [Canopy Guard](https://thecanopyguard.com): React and Vite, prerendered to static pages, on Vercel. The scanner itself is a separate private service.
 
-Currently, two official plugins are available:
+```
+npm ci
+npm run dev      # local site
+npm test         # tests
+npm run build    # static pages in dist/
+```
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Node 22. The build moves inline scripts into files because the site's Content-Security-Policy allows none.
 
-## React Compiler
+`api/send-report.js` is the one server function. It sends a report email only after the engine confirms the token it issued for that address and site.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Environment variables, set in Vercel and never committed: `RESEND_API_KEY`, and optionally `RESEND_REPORTS_FROM`, `RESEND_FOLLOWUP_FROM`, `RESEND_REPLY_TO`, `CALENDLY_URL`, `SITE_URL`, `ENGINE_URL`, `VITE_API_URL`.
 
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+Security reports: see [SECURITY.md](SECURITY.md).

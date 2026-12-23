@@ -14,7 +14,7 @@ export function FindingLabels({ severity, owasp }) {
   return (
     <>
       <span data-severity={severity} style={{ ...pill(SEVERITY[severity]), textTransform: "uppercase" }}>{severity}</span>
-      {owasp && <span title={owasp.name} style={pill(C.gray)}>OWASP {owasp.code}</span>}
+      {owasp && <span title={owasp.name} style={pill("#C5D3CA")}>OWASP {owasp.code}</span>}
     </>
   );
 }
@@ -24,7 +24,7 @@ export function SecurityFindings({ report, scores }) {
   const findings = getSecurityFindings(report, scores);
   if (!findings.length) return null;
   return (
-    <section data-testid="security-findings" style={{ ...card, marginBottom: 20 }}>
+    <section data-testid="security-findings" style={{ ...card, margin: "20px 0" }}>
       <h3 style={heading}>{t("dashboard.findings.title")}</h3>
       <p style={note}>{t("dashboard.findings.note")}</p>
       <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 14 }}>

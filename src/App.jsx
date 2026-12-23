@@ -406,7 +406,7 @@ export function generatePDF(r, email, t) {
     <span class="risk-title">${t(`pdf.risks.${key}_title`)}</span>
     <span class="risk-badge ${badge}">${esc(text)}</span>
   </div>
-  <p class="risk-desc">${t(`pdf.risks.${key}_desc`)}</p>
+  <p class="risk-desc">${t(`pdf.risks.${key}_${state === true ? "desc" : state === false ? "ok" : "unmeasured"}`)}</p>
 </div>`;
   };
 
@@ -499,7 +499,7 @@ h2 { font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacin
 .se-card-title { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; color: #E53935; margin-bottom: 8px }
 .se-row { display: flex; justify-content: space-between; gap: 8px; font-size: 10px; padding: 3px 0; border-bottom: 1px solid #f0f0f0 }
 .se-row-label { color: #888 }
-.se-row-val { color: #222; font-weight: 600; text-align: right; word-break: break-all; max-width: 60% }
+.se-row-val { color: #222; font-weight: 600; text-align: right; overflow-wrap: anywhere; max-width: 60% }
 .se-score { display: flex; justify-content: space-between; font-size: 9px; color: #888; margin: 8px 0 3px }
 .se-bar { background: #eee; border-radius: 2px; height: 4px }
 .se-bar-fill { height: 100% }
@@ -616,7 +616,7 @@ async function sendReportEmail(email,report,name="",token=null){if(!token)return
 function ScoreBlock({score,label,size=40,testId}){const { t } = useTranslation();const measured=typeof score==="number";return<div data-testid={testId} style={{textAlign:"center",minWidth:80}}><div style={{fontSize:size,fontWeight:700,fontFamily:mono,color:measured?scoreColor(score):C.gray,lineHeight:1}}>{measured?score:t("dashboard.not_available","N/A")}</div><div style={{fontSize:9,fontWeight:700,color:C.gray,textTransform:"uppercase",letterSpacing:2,marginTop:8}}>{label}</div>{!measured&&<div style={{fontSize:11,color:C.gray,marginTop:4}}>{t("dashboard.not_measured","Not measured")}</div>}</div>}
 function Badge({good}){const { t } = useTranslation();return<span style={{fontFamily:mono,fontSize:10,fontWeight:700,letterSpacing:1,padding:"3px 8px",color:good?C.green:C.red,background:good?C.greenGlow:C.redGlow,border:`1px solid ${good?C.green:C.red}22`,borderRadius:2}}>{good?t("dashboard.pass"):t("dashboard.fail")}</span>}
 function NotMeasuredBadge(){const { t } = useTranslation();return<span style={{fontFamily:mono,fontSize:10,fontWeight:700,letterSpacing:1,padding:"3px 8px",color:C.gray,background:"transparent",border:`1px solid ${C.blackBorder}`,borderRadius:2}}>{t("dashboard.not_measured_badge","NOT MEASURED")}</span>}
-function formatMetric(row,t){if(row.unit==="clicks")return`${row.value} ${t("dashboard.clicks")}`;if(row.unit==="count")return row.value||t("dashboard.none");if(row.unit==="pct")return`${(row.value*100).toFixed(0)}%`;return row.value}
+function formatMetric(row,t){if(row.unit==="clicks")return`${row.value} ${t(row.value===1?"dashboard.click":"dashboard.clicks")}`;if(row.unit==="count")return row.value||t("dashboard.none");if(row.unit==="pct")return`${(row.value*100).toFixed(0)}%`;return row.value}
 // A failing row renders its fix inline the moment one exists, the same way
 // HeaderFix and EmailDnsFixes already do. There is no show/hide toggle: every
 // fix a row can reach is present by the time the row renders, so the click only

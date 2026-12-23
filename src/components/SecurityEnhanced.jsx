@@ -78,6 +78,10 @@ function ScoreBar({ score }) {
   );
 }
 
+function RationaleLine({ text }) {
+  return <div style={{ fontSize: '11px', color: '#A9B8AF', lineHeight: '1.5', marginBottom: '3px', overflowWrap: 'anywhere' }}>{text}</div>;
+}
+
 // A layer with no data was not measured. It keeps its card so a failed TLS
 // handshake or an unanswered probe set is visible rather than silently absent.
 function LayerCard({ title, data, children }) {
@@ -113,15 +117,14 @@ function LayerCard({ title, data, children }) {
       <ScoreBar score={score} />
       {rationale.length > 0 && (
         <div style={{ marginTop: '12px', borderTop: '1px solid rgba(255,255,255,0.06)', paddingTop: '10px' }}>
-          {rationale.slice(0, 3).map((r, i) => (
-            <div key={i} style={{ fontSize: '11px', color: '#888', lineHeight: '1.5', marginBottom: '3px' }}>
-              {r}
-            </div>
-          ))}
+          {rationale.slice(0, 3).map((r, i) => <RationaleLine key={i} text={r} />)}
           {rationale.length > 3 && (
-            <div style={{ fontSize: '11px', color: '#555', marginTop: '4px' }}>
-              +{rationale.length - 3} more finding{rationale.length - 3 !== 1 ? 's' : ''}
-            </div>
+            <details>
+              <summary style={{ fontSize: '12px', color: '#C8A96E', cursor: 'pointer', padding: '6px 0' }}>
+                {rationale.length - 3} more finding{rationale.length - 3 !== 1 ? 's' : ''}
+              </summary>
+              {rationale.slice(3).map((r, i) => <RationaleLine key={i} text={r} />)}
+            </details>
           )}
         </div>
       )}
@@ -134,7 +137,7 @@ function DataRow({ label, value }) {
   return (
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px', fontSize: '12px' }}>
       <span style={{ color: '#888' }}>{label}</span>
-      <span style={{ color: '#F8F8F8', fontWeight: '600', textAlign: 'right', maxWidth: '55%', wordBreak: 'break-all' }}>
+      <span style={{ color: '#F8F8F8', fontWeight: '600', textAlign: 'right', maxWidth: '60%', overflowWrap: 'anywhere' }}>
         {String(value)}
       </span>
     </div>
@@ -172,7 +175,7 @@ export function SecurityEnhanced({ data }) {
     : '#888';
 
   return (
-    <div style={{ marginTop: '24px' }}>
+    <div style={{ margin: '24px 0 20px' }}>
 
       {/* Section header */}
       <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '16px' }}>

@@ -103,6 +103,18 @@ export function summarizeGaps(checks) {
 }
 
 // Compliance quick check. pass is true, false, or null (not measured).
+// Whether any probe reached something private. Three layers look for this, so a
+// clean answer from one never hides a finding from another. Null when the
+// endpoint probes did not run and nothing else was found.
+export function anyExposedPath(report) {
+  const app = report?.security_roots?.application_security;
+  const paths = report?.security_enhanced?.paths;
+  const found = [app?.exposed_endpoints, paths?.developer_files_exposed, paths?.backup_files_exposed, paths?.source_maps_exposed, paths?.db_panels_exposed].some((v) => count(v) > 0)
+    || report?.security_enhanced?.sensitive_files?.accessible_count > 0;
+  if (found) return true;
+  return count(app?.exposed_endpoints) === null ? null : false;
+}
+
 export function getComplianceChecks(report, scores = computeScores(report)) {
   const sec = report?.security_roots;
   const app = sec?.application_security;
@@ -110,14 +122,14 @@ export function getComplianceChecks(report, scores = computeScores(report)) {
   const pageRead = !scores.unmeasured.includes("seo");
   const aeoRead = !scores.unmeasured.includes("aeo");
   const missingHeaders = count(app?.missing_secure_headers);
-  const exposed = count(app?.exposed_endpoints);
+  const exposed = anyExposedPath(report);
   return [
     { key: "https_active", label: "HTTPS Active", pass: bool(sec?.tls?.valid) },
     // Read from the engine's own privacy-link check. Engines before 3.4 do not
     // report it, so on those it is not measured rather than failed.
     { key: "privacy_policy", label: "Privacy Policy", pass: pageRead ? bool(report?.visibility_canopy?.seo_branch?.has_privacy_link) : null },
     { key: "security_headers", label: "Security Headers", pass: missingHeaders === null ? null : missingHeaders <= 2 },
-    { key: "no_exposed", label: "No Exposed Endpoints", pass: exposed === null ? null : exposed === 0 },
+    { key: "no_exposed", label: "No Exposed Endpoints", pass: exposed === null ? null : !exposed },
     { key: "structured_data", label: "Structured Data", pass: aeoRead ? bool(report?.visibility_canopy?.aeo_branch?.schema_validation?.has_any_json_ld) : null },
     { key: "ai_crawl", label: "AI Crawl Policy", pass: typeof policy === "string" ? policy === "BALANCED" || policy === "RESTRICTIVE" : null },
   ];

@@ -68,7 +68,7 @@ describe("AI crawlers and bot protection", () => {
     const bots = screen.getByTestId("bot-protection").textContent;
     expect(bots).toContain("None visible from outside");
     expect(bots).not.toMatch(/fail:|vulnerable|unprotected/i);
-    expect(pdfText(r)).toContain("OAI-SearchBot: Blocked");
+    expect(pdfText(r)).toContain("OAI-SearchBot Blocked");
   });
   it("does not call a CDN bot protection", () => {
     const text = pdfText(withNew({ services: [{ name: "Cloudflare", kind: "firewall", evidence: "header cf-ray" }], blocked_scan: false }));

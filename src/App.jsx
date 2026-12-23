@@ -6,12 +6,13 @@ import { SecurityEnhanced } from "./components/SecurityEnhanced";
 import { DribbbleBadge } from "./components/DribbbleBadge";
 import { WatchSignup } from "./components/WatchSignup";
 import { WatchOffer } from "./components/WatchOffer";
+import { lostPoints, printWhenReady, reportShell, ringsSvg, scoreInk } from "./lib/reportPdf.js";
 import { SecurityFindings, VisibleControls, FindingLabels } from "./components/VisibleControls";
 import { getSecurityFindings, getAiCrawlers, getBotProtection, botProtectionText, labelFor } from "./lib/findings.js";
 import { OwnershipPanel } from "./components/OwnershipPanel";
 import { MITRE_TECHNIQUES, MitreBadge } from "./mitre";
 import { computeScores } from "./lib/scores";
-import { getRows, getChecks, summarizeGaps, getComplianceChecks } from "./lib/checks";
+import { anyExposedPath, getRows, getChecks, summarizeGaps, getComplianceChecks } from "./lib/checks";
 import { getTopActions, actionText } from "./lib/topActions";
 import { API } from "./lib/api";
 import { readShare, withoutShare, sharePath, shareUrl } from "./lib/share";
@@ -232,14 +233,12 @@ function getInsights(r,scores,t){
 const anyOf=(...conds)=>conds.some(c=>c===true)?true:conds.some(c=>c!==false)?null:false;
 const isFalse=v=>typeof v==="boolean"?!v:null;
 
-// ── PDF (compact) ──
-// ── PDF (compact) ──
+// ── PDF ──
 // Exported for the PDF tests; the page reaches it through downloadPDF. The cost
 // is dev-only: edits to this file full-reload instead of hot-refreshing.
 // eslint-disable-next-line react-refresh/only-export-components
 export function generatePDF(r, email, t) {
   const scores = computeScores(r);
-  const sc = p => p >= 70 ? "#43A047" : p >= 40 ? "#F9A825" : "#E53935";
   const sec = r?.security_roots;
   const sv = r?.visibility_canopy?.aeo_branch?.schema_validation;
   const geo = r?.visibility_canopy?.geo_branch;
@@ -257,7 +256,7 @@ export function generatePDF(r, email, t) {
   const missingHeaders = arrOrNull(sec?.application_security?.missing_secure_headers);
   const isTrafficLeak = anyOf(typeof llms === "string" ? llms !== "PRESENT_ROOT" : null, typeof policy === "string" ? policy === "PERMISSIVE" : null);
   const isBlindAssistants = scores.unmeasured.includes("aeo") ? null : anyOf(isFalse(sv?.has_any_json_ld), isFalse(sv?.has_faq_json_ld));
-  const isOpenDoor = eps ? eps.length > 0 : null;
+  const isOpenDoor = anyExposedPath(r);
   const isFoundationCrack = anyOf(isFalse(sec?.tls?.valid), missingHeaders ? missingHeaders.length > 2 : null);
 
   // Cross-reference intelligence for page 1
@@ -269,23 +268,21 @@ export function generatePDF(r, email, t) {
   const seRow = (label, value) => (value === undefined || value === null || value === "")
     ? ""
     : `<div class="se-row"><span class="se-row-label">${esc(label)}</span><span class="se-row-val">${esc(value)}</span></div>`;
-  const seCard = (title, score, rows, notes = []) => {
-    const body = rows.filter(Boolean).join("");
-    const bar = (typeof score !== "number" || !Number.isFinite(score))
-      ? `<div class="se-score"><span>layer score</span><span>${esc(NM)}</span></div>`
-      : `<div class="se-score"><span>layer score</span><span style="color:${sc(score)};font-weight:700">${score}</span></div>
-         <div class="se-bar"><div class="se-bar-fill" style="width:${Math.min(100, Math.max(0, score))}%;background:${sc(score)}"></div></div>`;
-    const noteHtml = (notes || []).filter(Boolean).map(n => `<div class="se-note">${esc(n)}</div>`).join("");
-    return `<div class="se-card"><div class="se-card-title">${esc(title)}</div>${body}${bar}${noteHtml ? `<div class="se-notes">${noteHtml}</div>` : ""}</div>`;
+  const seCard = (title, score, rows, notes) => {
+    const known = typeof score === "number" && Number.isFinite(score);
+    const lines = (notes || []).filter(Boolean).map(n => `<li>${esc(n)}</li>`).join("");
+    return `<div class="se-card"><div><div class="se-card-title">${esc(title)}</div>${known
+      ? `<div class="se-score" style="color:${scoreInk(score)}">${score}</div><div class="se-bar"><div class="se-bar-fill" style="width:${Math.min(100, Math.max(0, score))}%;background:${scoreInk(score)}"></div></div>`
+      : `<div class="nm">${esc(NM)}</div>`}</div><div><div class="se-rows">${rows.filter(Boolean).join("")}</div>${lines ? `<ul class="se-notes">${lines}</ul>` : ""}</div></div>`;
   };
-  // A layer the engine returned nothing for was not measured; it is shown as
-  // such rather than dropped, so a failed TLS handshake does not vanish.
-  const layer = (title, data, rows) => seLayers.push(data ? seCard(title, data.score_contribution, rows(data), data.rationale) : seCard(title, null, [seRow("Status", NM)]));
+  // A layer the engine returned nothing for was not measured. It is named at the
+  // end rather than dropped, so a failed TLS handshake does not vanish.
+  const layer = (title, data, rows) => (data ? seLayers.push({ title, notes: data.rationale, html: seCard(title, data.score_contribution, rows(data), data.rationale) }) : seMissing.push(title));
   const yesNo = (v, yes, no) => typeof v === "boolean" ? (v ? yes : no) : NM;
   const listOr = (v, empty) => Array.isArray(v) ? (v.length > 0 ? v.join(", ") : empty) : NM;
   const num = v => typeof v === "number" && Number.isFinite(v);
 
-  const seLayers = [];
+  const seLayers = [], seMissing = [];
   if (se) {
     const { tls, dns, http, html, paths } = se;
     layer("TLS / Certificate", tls, tls => [
@@ -305,7 +302,7 @@ export function generatePDF(r, email, t) {
     ]);
     layer("HTTP Headers", http, http => [
       seRow("CSP quality", nm(http.csp_quality)),
-      http.server_disclosure ? `<div class="se-row"><span class="se-row-label">Server header</span><span class="se-row-val">${esc(http.server_header_value)}<span class="mitre-tag">ATT&amp;CK ${MITRE_TECHNIQUES.server_disclosure.id} · ${esc(MITRE_TECHNIQUES.server_disclosure.tactic)}</span></span></div>` : "",
+      http.server_disclosure ? `<div class="se-row"><span class="se-row-label">Server header</span><span class="se-row-val">${esc(http.server_header_value)}<span class="mitre-tag">MITRE ATT&amp;CK ${MITRE_TECHNIQUES.server_disclosure.id}, ${esc(MITRE_TECHNIQUES.server_disclosure.tactic)}</span></span></div>` : "",
       http.powered_by_disclosure ? seRow("X-Powered-By", "disclosed") : "",
       http.cors_wildcard ? seRow("CORS wildcard", http.cors_credentialed_wildcard ? "with credentials (critical)" : "detected") : "",
       http.dangerous_methods?.length > 0 ? seRow("Dangerous methods", http.dangerous_methods.join(", ")) : "",
@@ -389,20 +386,20 @@ export function generatePDF(r, email, t) {
   const seCrossRefs = se?.cross_reference || [];
   const seXrefHtml = seCrossRefs.map(f => {
     const sev = ["critical", "high", "medium"].includes(f.severity) ? f.severity : "medium";
-    return `<div class="se-xref ${sev}"><span class="se-xref-sev">Cross-Reference Finding: ${esc(f.severity)}</span><div class="se-xref-msg">${esc(f.message)}</div></div>`;
+    return `<div class="se-xref ${sev}"><span class="se-xref-sev">${sev[0].toUpperCase()}${sev.slice(1)}: two findings that make each other worse</span><div class="se-xref-msg">${esc(f.message)}</div></div>`;
   }).join("");
 
   const domainHtml = esc(r?.target_domain);
   const shortId = esc(String(r?.audit_id ?? "").slice(0, 8));
-  const scoreBlock = (value, label) => value === null
-    ? `<div class="score-block"><div class="score-val" style="color:#999">${esc(t("dashboard.not_available", "N/A"))}</div><div class="score-label">${label}</div><div class="score-desc">${esc(NM)}</div></div>`
-    : `<div class="score-block"><div class="score-val" style="color:${sc(value)}">${value}</div><div class="score-label">${label}</div></div>`;
+  const scoreVal = value => value === null
+    ? `<span class="score-val nm">${esc(t("dashboard.not_available", "N/A"))}</span>`
+    : `<span class="score-val" style="color:${scoreInk(value)}">${value}</span>`;
   const riskBox = (state, level, key) => {
     const box = state === true ? `active-${level}` : state === false ? "secured" : "unmeasured";
     const badge = state === true ? level : state === false ? "passed" : "unmeasured";
     const text = state === true ? t(`pdf.status.${level}`) : state === false ? t("pdf.status.secured") : NM;
     return `<div class="risk-box ${box}">
-  <div class="risk-header">
+  <div>
     <span class="risk-title">${t(`pdf.risks.${key}_title`)}</span>
     <span class="risk-badge ${badge}">${esc(text)}</span>
   </div>
@@ -411,181 +408,66 @@ export function generatePDF(r, email, t) {
   };
 
   const findings = getSecurityFindings(r, scores);
-  const findingsHtml = findings.length ? `<h2>${t("dashboard.findings.title")}</h2>
-<p class="risk-desc">${t("dashboard.findings.note")}</p>
-${findings.map(f => { const tx = actionText(f, t); return `<div class="action-box" data-finding="${f.key}"><strong>${esc(tx.title)}</strong> <span style="font-size:9px;font-weight:700;color:#555">${f.severity.toUpperCase()}${f.owasp ? ` · OWASP ${f.owasp.code} ${esc(f.owasp.name)}` : ""}</span><br><span style="color:#555;font-size:10px">${esc(tx.desc)}</span></div>`; }).join("")}` : "";
+  const findingsHtml = findings.length ? `<section><h2>${t("dashboard.findings.title")}</h2>
+<p class="lead">${t("pdf.findings_note")}</p>
+${findings.map(f => { const tx = actionText(f, t); return `<div class="finding" data-finding="${f.key}"><strong>${esc(tx.title)}</strong><span class="finding-tag"><span class="sev sev-${f.severity}">${f.severity[0].toUpperCase()}${f.severity.slice(1)}</span>${f.owasp ? `, OWASP ${f.owasp.code} ${esc(f.owasp.name)}` : ""}</span><p>${esc(tx.desc)}</p></div>`; }).join("")}</section>` : "";
   const crawlers = getAiCrawlers(r);
-  const crawlersHtml = crawlers ? `<h2>${t("dashboard.crawlers.title")}</h2>
+  const crawlersHtml = crawlers ? `<div class="keep"><h2>${t("dashboard.crawlers.title")}</h2>
 <p class="risk-desc">${t("dashboard.crawlers.note")}</p>
-${["search", "training"].map(use => `<div class="se-row"><span class="se-row-label">${t(`dashboard.crawlers.${use}`)}</span><span class="se-row-val">${esc(crawlers.filter(c => c.use === use).map(c => `${c.token}: ${t(c.allowed ? "dashboard.crawlers.allowed" : "dashboard.crawlers.blocked")}`).join(", "))}</span></div>`).join("")}` : "";
+<div class="crawl-cols">${["search", "training"].map(use => `<div><p class="crawl-use">${t(`dashboard.crawlers.${use}`)}</p>${crawlers.filter(c => c.use === use).map(c => `<div class="crawl"><span>${esc(c.token)}</span> <span class="${c.allowed ? "pass" : "nm"}">${t(c.allowed ? "dashboard.crawlers.allowed" : "dashboard.crawlers.blocked")}</span></div>`).join("")}</div>`).join("")}</div></div>` : "";
   const bots = getBotProtection(r);
-  const botsHtml = bots ? `<h2>${t("dashboard.bots.title")}</h2>
+  const botsHtml = bots ? `<div class="keep" style="margin-top:15px"><h2>${t("dashboard.bots.title")}</h2>
 <p class="risk-desc">${t("dashboard.bots.note")}</p>
-<p class="risk-desc">${esc(botProtectionText(bots).join(" "))}</p>` : "";
+${botProtectionText(bots).map(line => `<p style="margin-top:8px">${esc(line)}</p>`).join("")}</div>` : "";
 
-  const seSection = se ? `
-<!-- PAGE 3: Security Posture — 10 Layer Analysis -->
-<div class="page-break"></div>
-<div class="header">
-  <div><div class="logo">CANOPY <span>GUARD</span></div><div style="font-size:12px;font-weight:700;color:#555;margin-top:4px">${domainHtml} · ${t("pdf.title")}</div></div>
-  <div class="meta">${t("ui.security_posture", "Security Posture")} · ${shortId}</div>
-</div>
-<h2>${t("ui.security_posture_5layer", "Security Posture: 10 Layer Analysis")}</h2>
-${seXrefHtml}
-<div class="se-grid">${seLayers.join("")}</div>
-` : "";
+  // With nothing urgent to lead with, page 1 shows where the security score
+  // lost points, so a good report still says what to improve.
+  const lost = actions.length ? [] : lostPoints(seLayers).slice(0, 5);
+  const verdict = scores.overall === null ? "" : actions.length ? t(actions.length === 1 ? "pdf.verdict_one" : "pdf.verdict_some", { n: actions.length }) : t("pdf.verdict_clear");
+  const ownerOnly = seMissing.some(n => ["Path Exposure", "Sensitive Files", "Supabase Exposure"].includes(n)) && !eps;
+  const when = r?.timestamp ? new Date(r.timestamp) : null;
+  const date = when && !Number.isNaN(when.getTime()) ? esc(when.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })) : "";
 
-  return `<!DOCTYPE html><html><head><meta charset="utf-8">
-<style>
-@page { size: A4; margin: 36px }
-* { margin: 0; padding: 0; box-sizing: border-box }
-body { font-family: Helvetica, Arial, sans-serif; background: #fff; color: #222; font-size: 11px; line-height: 1.5 }
-.page-break { page-break-before: always }
-.header { border-bottom: 3px solid #E53935; padding-bottom: 14px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: flex-end }
-.logo { font-size: 22px; font-weight: 900; letter-spacing: -1px }
-.logo span { color: #E53935 }
-.meta { text-align: right; color: #888; font-size: 9px; line-height: 1.6 }
-.domain { font-size: 18px; font-weight: 900; margin: 4px 0 0 }
-h2 { font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: 1.5px; margin: 22px 0 10px; border-bottom: 1px solid #ddd; padding-bottom: 6px; color: #111 }
-.scores { display: flex; gap: 16px; margin: 16px 0; padding: 18px; background: #f8f8f8; border: 1px solid #eee }
-.score-block { text-align: center; flex: 1 }
-.score-val { font-size: 30px; font-weight: 900; font-family: 'Courier New', monospace }
-.score-label { font-size: 8px; font-weight: 700; color: #888; text-transform: uppercase; letter-spacing: 2px; margin-top: 4px }
-.score-divider { width: 1px; background: #ddd }
-.score-desc { font-size: 9px; color: #999; margin-top: 2px }
-.action-box { background: #fef2f2; border-left: 3px solid #E53935; padding: 10px 14px; margin: 5px 0 }
-.action-num { font-size: 16px; font-weight: 900; color: #E53935; font-family: 'Courier New', monospace; margin-right: 8px }
-.insight { border-left: 3px solid #E53935; padding: 8px 14px; margin: 5px 0; background: #fef2f2 }
-.insight.warning { border-left-color: #F9A825; background: #fff8e1 }
-.insight-level { font-size: 9px; font-weight: 800; font-family: 'Courier New', monospace; letter-spacing: 1px }
-.insight-title { font-size: 12px; font-weight: 700; margin-left: 8px }
-.insight-body { font-size: 10px; color: #555; margin-top: 3px }
-.compliance-grid { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 }
-.compliance-item { font-size: 10px; padding: 4px 10px; border: 1px solid #ddd; display: flex; align-items: center; gap: 4px }
-.compliance-item.pass-bg { background: #f0faf0; border-color: #43A04733 }
-.compliance-item.fail-bg { background: #fef2f2; border-color: #E5393533 }
-.compliance-item.nm-bg { background: #fafafa; border-color: #ddd; color: #777 }
-.pass { color: #43A047; font-weight: 700 }
-.fail { color: #E53935; font-weight: 700 }
-.warn { color: #F9A825; font-weight: 700 }
-.nm { color: #999; font-weight: 700 }
-.unmeasured-banner { border: 1px solid #C8A96E; border-left: 4px solid #C8A96E; background: #fdf8ec; padding: 10px 14px; margin: 0 0 16px; font-size: 11px; color: #444; line-height: 1.6 }
-.measured-line { font-size: 9px; color: #888; text-align: center; margin: -8px 0 12px }
-
-/* Executive Risk boxes */
-.risk-box { border: 1px solid #ddd; border-radius: 6px; padding: 16px; margin-bottom: 14px; background: #fdfdfd }
-.risk-box.active-critical { border-left: 5px solid #E53935; background: #fef2f2 }
-.risk-box.active-warning { border-left: 5px solid #F9A825; background: #fff8e1 }
-.risk-box.secured { border-left: 5px solid #43A047; background: #f0faf0 }
-.risk-box.unmeasured { border-left: 5px solid #bbb; background: #fafafa }
-.risk-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px }
-.risk-title { font-size: 13px; font-weight: 800; color: #111; letter-spacing: 0.5px }
-.risk-badge { font-size: 9px; font-weight: 800; font-family: 'Courier New', monospace; padding: 3px 8px; border-radius: 3px; text-transform: uppercase }
-.risk-badge.critical { background: #E53935; color: #fff }
-.risk-badge.warning { background: #F9A825; color: #fff }
-.risk-badge.passed { background: #43A047; color: #fff }
-.risk-badge.unmeasured { background: #999; color: #fff }
-.risk-desc { font-size: 10.5px; color: #444; line-height: 1.6 }
-
-.cta { text-align: center; margin: 28px 0 14px; padding: 22px; border: 2px solid #E53935 }
-.cta h3 { font-size: 15px; font-weight: 900; margin-bottom: 5px; text-transform: none; color: #111; letter-spacing: 0 }
-.cta p { color: #888; font-size: 11px; margin-bottom: 10px }
-.cta a { display: inline-block; background: #E53935; color: #fff; font-weight: 900; font-size: 11px; padding: 10px 28px; text-decoration: none; letter-spacing: 2px }
-.footer { text-align: center; margin-top: 20px; padding-top: 10px; border-top: 1px solid #ddd; color: #aaa; font-size: 9px }
-
-/* Security posture — 10 layer analysis */
-.se-grid { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0 }
-.se-card { flex: 1 1 calc(50% - 10px); min-width: 240px; border: 1px solid #ddd; border-radius: 6px; padding: 12px 14px; background: #fdfdfd; page-break-inside: avoid }
-.se-card-title { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; color: #E53935; margin-bottom: 8px }
-.se-row { display: flex; justify-content: space-between; gap: 8px; font-size: 10px; padding: 3px 0; border-bottom: 1px solid #f0f0f0 }
-.se-row-label { color: #888 }
-.se-row-val { color: #222; font-weight: 600; text-align: right; overflow-wrap: anywhere; max-width: 60% }
-.se-score { display: flex; justify-content: space-between; font-size: 9px; color: #888; margin: 8px 0 3px }
-.se-bar { background: #eee; border-radius: 2px; height: 4px }
-.se-bar-fill { height: 100% }
-.se-notes { margin-top: 8px; border-top: 1px solid #eee; padding-top: 6px }
-.se-note { font-size: 9px; color: #777; line-height: 1.5; margin-bottom: 2px }
-.mitre-tag { display: inline-block; font-size: 8px; font-weight: 700; letter-spacing: 0.04em; color: #8a6d3b; background: #f3ecd9; border: 1px solid #d8c79a; border-radius: 3px; padding: 1px 5px; margin-left: 6px; white-space: nowrap }
-.se-xref { border: 1px solid #ddd; border-left: 4px solid #999; border-radius: 4px; padding: 8px 12px; margin-bottom: 8px; page-break-inside: avoid; background: #fafafa }
-.se-xref.critical { border-left-color: #E53935; background: #fef2f2 }
-.se-xref.high { border-left-color: #F9A825; background: #fff8e1 }
-.se-xref.medium { border-left-color: #AAAA22; background: #fcfce8 }
-.se-xref-sev { font-size: 9px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; color: #555 }
-.se-xref-msg { font-size: 10.5px; color: #444; margin-top: 3px; line-height: 1.5 }
-</style></head><body>
-
-<!-- PAGE 1: Summary -->
-<div class="header">
-  <div>
-    <div class="logo">CANOPY <span>GUARD</span></div>
-    <div class="domain">${domainHtml}</div>
-  </div>
-  <div class="meta">
-    ${shortId ? `Audit ID: ${shortId}<br>` : ""}
-    ${r?.timestamp ? `${esc(new Date(r.timestamp).toLocaleString())}<br>` : ""}
-    ${num(r?.scan_duration_ms) ? `Scan: ${r.scan_duration_ms}ms<br>` : ""}
-    Report for: ${esc(email)}
-  </div>
-</div>
-
+  return reportShell({
+    title: `Canopy Guard report for ${domainHtml}`,
+    cover: `<div class="brand">Canopy Guard</div><h1>${domainHtml}</h1><p>${[date && `Scanned ${date}`, `Prepared for ${esc(email)}`].filter(Boolean).join(". ")}.</p>`,
+    foot: `<span>${domainHtml}${date ? `, ${date}` : ""}</span><span>Canopy Guard${shortId ? ` report ${shortId}` : ""}</span>`,
+    body: `
 ${bannerText ? `<div class="unmeasured-banner">${esc(bannerText)}</div>` : ""}
-
-${actions.length ? `<h2>${t("pdf.top_actions")}</h2>
-${actions.map((a, i) => { const tx = actionText(a, t); return `<div class="action-box"><span class="action-num">${i + 1}</span><strong>${esc(tx.title)}</strong><br><span style="color:#555;font-size:10px">${esc(tx.desc)}</span></div>`; }).join("")}` : ""}
-
-<div class="scores">
-  ${scoreBlock(scores.overall, t("pdf.overall_score"))}
-  <div class="score-divider"></div>
-  ${scoreBlock(scores.seo, t("pdf.seo_score"))}
-  ${scoreBlock(scores.aeo, t("pdf.aeo_score"))}
-  ${scoreBlock(scores.geo, t("pdf.geo_score"))}
-  ${scoreBlock(scores.security, t("pdf.security_score"))}
-</div>
-<div class="measured-line">${esc(measuredLineText(scores, t))}</div>
-
-${insights.length ? `<h2>${t("ui.cross_ref_intel")}</h2>
-${insights.map(i => `<div class="insight ${i.l === 'WARNING' ? 'warning' : ''}"><span class="insight-level ${i.l === 'CRITICAL' ? 'fail' : 'warn'}">${i.l}</span><span class="insight-title">${esc(i.t)}</span><div class="insight-body">${esc(i.b)}</div></div>`).join("")}` : ""}
-
-<h2>${t("dashboard.compliance_check")}</h2>
-<div class="compliance-grid">
-${compliance.map(c => c.pass === null
-  ? `<div class="compliance-item nm-bg"><span class="nm">·</span> ${t(`dashboard.compliance.${c.key}`)}: ${esc(NM)}</div>`
-  : `<div class="compliance-item ${c.pass ? 'pass-bg' : 'fail-bg'}"><span class="${c.pass ? 'pass' : 'fail'}">${c.pass ? '✓' : '✗'}</span> ${t(`dashboard.compliance.${c.key}`)}</div>`).join("")}
-</div>
-
-<!-- PAGE 2: Executive Risks Summary -->
-<div class="page-break"></div>
-<div class="header">
-  <div><div class="logo">CANOPY <span>GUARD</span></div><div style="font-size:12px;font-weight:700;color:#555;margin-top:4px">${domainHtml} · ${t("pdf.title")}</div></div>
-  <div class="meta">Page 2 · ${shortId}</div>
-</div>
-
-<h2>${t("pdf.risks_summary_title")}</h2>
-
+<section class="overview keep">
+  <div class="ring-box">${ringsSvg([scores.seo, scores.aeo, scores.geo, scores.security])}<div class="ring-center">${scoreVal(scores.overall)}<span class="score-label">${t("pdf.overall_score")}</span></div></div>
+  <div>${verdict ? `<p class="verdict">${verdict}</p>` : ""}
+    ${["seo", "aeo", "geo", "security"].map(k => `<div class="score-row"><span>${t(`pdf.${k}_score`)}</span>${scoreVal(scores[k])}</div>`).join("")}
+    <p class="measured-line">${esc(measuredLineText(scores, t))} ${t("pdf.rings_note")}</p></div>
+</section>
+${actions.length ? `<section><h2>${t("pdf.top_actions")}</h2>
+${actions.map((a, i) => { const tx = actionText(a, t); return `<div class="action-box"><span class="action-num">${i + 1}</span><div><strong>${esc(tx.title)}</strong><p>${esc(tx.desc)}</p></div></div>`; }).join("")}</section>` : ""}
+${lost.length ? `<section class="keep"><h2>${t("pdf.lost_title")}</h2><p class="lead">${t("pdf.lost_note")}</p>
+${lost.map(l => `<div class="lost"><span>${esc(l.text)}<small>${esc(l.title)}</small></span><b>${l.points} points</b></div>`).join("")}</section>` : ""}
+<section class="keep"><h2>${t("pdf.quick_title")}</h2><div class="quick">
+${compliance.map(c => `<div><span>${t(`dashboard.compliance.${c.key}`)}</span><span class="${c.pass === null ? "nm" : c.pass ? "pass" : "fail"}">${c.pass === null ? esc(NM) : t(c.pass ? "pdf.yes" : "pdf.no")}</span></div>`).join("")}
+</div></section>
+${insights.length ? `<section><h2>${t("pdf.insights_title")}</h2>
+${insights.map(i => `<div class="insight"><strong>${esc(i.t)}</strong><p class="insight-body">${esc(i.b)}</p></div>`).join("")}</section>` : ""}
+<section><h2>${t("pdf.risks_summary_title")}</h2><div class="risks">
 ${riskBox(isTrafficLeak, "warning", "traffic_leak")}
 ${riskBox(isBlindAssistants, "warning", "blind_assistants")}
 ${riskBox(isOpenDoor, "critical", "exposed_endpoints")}
 ${riskBox(isFoundationCrack, "critical", "foundation_crack")}
-
+</div></section>
 ${findingsHtml}
-${crawlersHtml}
-${botsHtml}
-
-${seSection}
-
+${crawlersHtml || botsHtml ? `<section>${crawlersHtml}${botsHtml}</section>` : ""}
+${se ? `<section><h2>${t("pdf.layers_title")}</h2><p class="lead">${t("pdf.layers_note")}</p>
+${seXrefHtml}${seLayers.map(l => l.html).join("")}
+${seMissing.length ? `<p class="se-unmeasured"><strong>${esc(NM)}:</strong> ${seMissing.map(esc).join(", ")}.${ownerOnly ? ` ${t("pdf.owner_only")}` : ""}</p>` : ""}</section>` : ""}
 <div class="cta">
-  <h3>${t("pdf.cta_title")}</h3>
-  <p>${t("pdf.cta_desc")}</p>
-  <a href="https://calendly.com/hello-merakislove/new-meeting">${t("pdf.cta_btn")}</a>
+  <div><h2>${t("pdf.cta_title")}</h2><p>${t("pdf.cta_desc")}</p></div>
+  <div><a href="https://calendly.com/hello-merakislove/new-meeting">${t("pdf.cta_btn")}</a><small>calendly.com/hello-merakislove/new-meeting</small></div>
 </div>
-
-<div class="footer">
-  ${t("pdf.footer")}
-</div>
-
-</body></html>`
+<p class="measured-line">${t("pdf.footer")}</p>`,
+  });
 }
-function downloadPDF(r,e,t){const w=window.open("","_blank");if(w){w.document.write(generatePDF(r,e,t));w.document.close();setTimeout(()=>w.print(),400)}}
+function downloadPDF(r,e,t){const w=window.open("","_blank");if(w){w.document.write(generatePDF(r,e,t));w.document.close();printWhenReady(w)}}
 // Unmeasured categories go out as null, never 0, so a lead record cannot show
 // a score the scan did not produce.
 async function storeLead(email,r,name=""){const{seo,aeo,geo,security,overall}=computeScores(r);try{const res=await fetch(`${API}/api/canopyguard/leads`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name,email,domain:r.target_domain,audit_id:String(r.audit_id??"").slice(0,8),scores:{seo,aeo,geo,security},overall,report_json:JSON.stringify(r),timestamp:r.timestamp})});const data=await res.json().catch(()=>null);return (data&&data.access_token)||null}catch(e){console.error("[CG] Lead store:",e);return null}}

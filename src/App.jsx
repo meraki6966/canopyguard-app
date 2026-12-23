@@ -258,7 +258,12 @@ export function generatePDF(r, email, t) {
   const isTrafficLeak = anyOf(typeof llms === "string" ? llms !== "PRESENT_ROOT" : null, typeof policy === "string" ? policy === "PERMISSIVE" : null);
   const isBlindAssistants = scores.unmeasured.includes("aeo") ? null : anyOf(isFalse(sv?.has_any_json_ld), isFalse(sv?.has_faq_json_ld));
   const isOpenDoor = anyExposedPath(r);
-  const isFoundationCrack = anyOf(isFalse(sec?.tls?.valid), missingHeaders ? missingHeaders.length > 2 : null);
+  // A certificate browsers reject is critical. Missing headers are hardening, so
+  // that box says "needs attention" and names the headers this site lacks.
+  const badCertificate = isFalse(sec?.tls?.valid);
+  const MAIN_HEADERS = ["Content-Security-Policy", "Strict-Transport-Security", "X-Frame-Options", "X-Content-Type-Options"];
+  const missingMain = missingHeaders?.filter(h => MAIN_HEADERS.includes(h)) ?? null;
+  const isFoundationCrack = anyOf(badCertificate, missingMain ? missingMain.length > 0 : null);
 
   // Cross-reference intelligence for page 1
   const insights = getInsights(r, scores, t);
@@ -298,7 +303,7 @@ export function generatePDF(r, email, t) {
       seRow("SPF policy", nm(dns.spf_policy)),
       seRow("DMARC policy", nm(dns.dmarc_policy)),
       seRow("CAA records", yesNo(dns.caa_present, "Present", "Absent")),
-      seRow("DKIM selectors", listOr(dns.dkim_selectors_found, "None found")),
+      seRow("DKIM selectors", listOr(dns.dkim_selectors_found, "Not confirmed")),
       dns.subdomain_takeover_risk?.length > 0 ? seRow("Takeover risk", dns.subdomain_takeover_risk.join(", ")) : "",
     ]);
     layer("HTTP Headers", http, http => [
@@ -363,7 +368,7 @@ export function generatePDF(r, email, t) {
     layer("DNS & Email Depth", domain_email, domain_email => [
       seRow("SPF", domain_email.spf?.all_qualifier ? `${domain_email.spf.all_qualifier} all` : (domain_email.spf?.present === true ? "present (no all)" : domain_email.spf?.present === false ? "absent" : NM)),
       domain_email.spf?.all_strength ? seRow("SPF enforcement", domain_email.spf.all_strength) : "",
-      seRow("DMARC policy", domain_email.dmarc ? (domain_email.dmarc.policy || "absent") : NM),
+      seRow("DMARC policy", nm(domain_email.dmarc?.policy)),
       seRow("Registrar lock", domain_email.registrar?.checked === false ? NM : yesNo(domain_email.registrar?.registrar_locked, "Locked", "Unlocked")),
       num(domain_email.registrar?.days_until_expiration) ? seRow("Expires in", `${domain_email.registrar.days_until_expiration} days${domain_email.registrar.hijacking_risk ? " (hijacking risk)" : ""}`) : "",
     ]);
@@ -395,7 +400,7 @@ export function generatePDF(r, email, t) {
   const scoreVal = value => value === null
     ? `<span class="score-val nm">${esc(t("dashboard.not_available", "N/A"))}</span>`
     : `<span class="score-val" style="color:${scoreInk(value)}">${value}</span>`;
-  const riskBox = (state, level, key) => {
+  const riskBox = (state, level, key, descKey = `${key}_desc`, params = {}) => {
     const box = state === true ? `active-${level}` : state === false ? "secured" : "unmeasured";
     const badge = state === true ? level : state === false ? "passed" : "unmeasured";
     const text = state === true ? t(`pdf.status.${level}`) : state === false ? t("pdf.status.secured") : NM;
@@ -404,7 +409,7 @@ export function generatePDF(r, email, t) {
     <span class="risk-title">${t(`pdf.risks.${key}_title`)}</span>
     <span class="risk-badge ${badge}">${esc(text)}</span>
   </div>
-  <p class="risk-desc">${t(`pdf.risks.${key}_${state === true ? "desc" : state === false ? "ok" : "unmeasured"}`)}</p>
+  <p class="risk-desc">${state === true ? t(`pdf.risks.${descKey}`, params) : t(`pdf.risks.${key}_${state === false ? "ok" : "unmeasured"}`)}</p>
 </div>`;
   };
 
@@ -454,7 +459,7 @@ ${insights.map(i => `<div class="insight"><strong>${esc(i.t)}</strong><p class="
 ${riskBox(isTrafficLeak, "warning", "traffic_leak")}
 ${riskBox(isBlindAssistants, "warning", "blind_assistants")}
 ${riskBox(isOpenDoor, "critical", "exposed_endpoints")}
-${riskBox(isFoundationCrack, "critical", "foundation_crack")}
+${riskBox(isFoundationCrack, badCertificate ? "critical" : "warning", "foundation_crack", badCertificate ? "foundation_crack_tls_desc" : "foundation_crack_desc", { headers: (missingMain ?? []).join(", ") })}
 </div></section>
 ${findingsHtml}
 ${crawlersHtml || botsHtml ? `<section>${crawlersHtml}${botsHtml}</section>` : ""}

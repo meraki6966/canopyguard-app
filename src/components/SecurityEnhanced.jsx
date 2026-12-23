@@ -257,7 +257,7 @@ export function SecurityEnhanced({ data }) {
                 {policyBadge(dns.dmarc_policy, NM)}
               </div>
               <DataRow label="CAA records" value={yesNo(dns.caa_present, 'Present', 'Absent')} />
-              <DataRow label="DKIM selectors" value={!Array.isArray(dns.dkim_selectors_found) ? NM : dns.dkim_selectors_found.length > 0 ? dns.dkim_selectors_found.join(', ') : 'None found'} />
+              <DataRow label="DKIM selectors" value={!Array.isArray(dns.dkim_selectors_found) ? NM : dns.dkim_selectors_found.length > 0 ? dns.dkim_selectors_found.join(', ') : 'Not confirmed'} />
               {dns.subdomain_takeover_risk?.length > 0 && (
                 <div style={{ fontSize: '11px', color: '#C24B3A', marginTop: '6px' }}>
                   Takeover risk: {dns.subdomain_takeover_risk.join(', ')}

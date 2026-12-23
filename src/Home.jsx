@@ -426,7 +426,7 @@ export default function Home({ domain, setDomain, startScan, scanError, inputRef
               <div className="pricing-badge">ALWAYS FREE</div>
               <div className="pricing-name">Site Audit</div>
               <div className="pricing-price">$0</div>
-              <div className="pricing-period">No account and no scan limit.</div>
+              <div className="pricing-period">No account needed.</div>
               <ul className="pricing-features">
                 <li>Full SEO score with specific findings</li>
                 <li>AEO and GEO readiness scores</li>

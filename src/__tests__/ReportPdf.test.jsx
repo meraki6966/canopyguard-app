@@ -77,6 +77,11 @@ describe("the report's layout and claims", () => {
     expect([...doc.querySelectorAll(".risk-box")][2].className).toContain("active-critical");
     expect([...doc.querySelectorAll(".quick div")].find((d) => d.textContent.startsWith("No Exposed Endpoints")).textContent).toContain("No Exposed EndpointsNo");
   });
+  it("carries the Meraki is Love logo, drawn in the page", () => {
+    const logo = pdf(measured).querySelector(".maker svg");
+    expect(logo.getAttribute("aria-label")).toBe("Meraki is Love, Soulful Tech");
+    expect(logo.querySelectorAll("path").length).toBe(4);
+  });
   it("names every layer that was not measured", () => {
     expect(pdf(newUnmeasured).querySelector(".se-unmeasured").textContent).toContain("TLS / Certificate");
   });

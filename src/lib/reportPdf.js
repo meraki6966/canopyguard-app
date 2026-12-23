@@ -112,6 +112,8 @@ h2 { font-size: 17pt; line-height: 1.2; color: #0F2A1C; margin-bottom: 9px; brea
 .cta h2 { color: #fff; margin-bottom: 4px }
 .cta p { color: #D5E1DA }
 .cta a { display: block; text-align: center; background: #C8A96E; color: #0F2A1C; font-weight: 700; padding: 9px 20px; text-decoration: none }
+.maker { display: grid; grid-template-columns: 172px 1fr; gap: 24px; align-items: center; padding: 14px 0 10px; break-inside: avoid; font-size: 8.5pt; color: #53665B }
+.meraki { display: block; width: 100%; height: auto }
 .cta small { display: block; margin-top: 6px; font-size: 8.5pt; color: #D5E1DA }
 `;
 

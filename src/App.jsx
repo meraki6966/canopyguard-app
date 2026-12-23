@@ -7,6 +7,7 @@ import { DribbbleBadge } from "./components/DribbbleBadge";
 import { WatchSignup } from "./components/WatchSignup";
 import { WatchOffer } from "./components/WatchOffer";
 import { lostPoints, printWhenReady, reportShell, ringsSvg, scoreInk } from "./lib/reportPdf.js";
+import { MERAKI_LOGO } from "./lib/merakiLogo.js";
 import { SecurityFindings, VisibleControls, FindingLabels } from "./components/VisibleControls";
 import { getSecurityFindings, getAiCrawlers, getBotProtection, botProtectionText, labelFor } from "./lib/findings.js";
 import { OwnershipPanel } from "./components/OwnershipPanel";
@@ -464,7 +465,7 @@ ${seMissing.length ? `<p class="se-unmeasured"><strong>${esc(NM)}:</strong> ${se
   <div><h2>${t("pdf.cta_title")}</h2><p>${t("pdf.cta_desc")}</p></div>
   <div><a href="https://calendly.com/hello-merakislove/new-meeting">${t("pdf.cta_btn")}</a><small>calendly.com/hello-merakislove/new-meeting</small></div>
 </div>
-<p class="measured-line">${t("pdf.footer")}</p>`,
+<div class="maker"><a href="https://merakislove.com">${MERAKI_LOGO}</a><p>${t("pdf.footer")}</p></div>`,
   });
 }
 function downloadPDF(r,e,t){const w=window.open("","_blank");if(w){w.document.write(generatePDF(r,e,t));w.document.close();printWhenReady(w)}}

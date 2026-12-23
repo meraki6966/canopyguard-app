@@ -55,9 +55,18 @@ describe("WatchSignup", () => {
     await waitFor(() => expect(screen.getByRole("alert").textContent).toMatch(/hello@merakislove\.com/));
   });
 
-  it("appears under a full report", () => {
+  it.each([["closed", 200, { status: "ok", watch: false }], ["an engine that does not say", 200, { status: "ok" }], ["an engine that is down", 503, {}]])("is not offered when signups are %s", async (_n, status, body) => {
+    const f = mockFetch(status, body);
     render(<CanopyGuard initialReport={measured} />);
-    expect(screen.getByTestId("watch-signup")).toBeTruthy();
+    await waitFor(() => expect(f).toHaveBeenCalled());
+    await new Promise((r) => setTimeout(r, 20));
+    expect(screen.queryByTestId("watch-signup")).toBeNull();
+  });
+
+  it("appears under a full report while signups are open", async () => {
+    mockFetch(200, { status: "ok", watch: true });
+    render(<CanopyGuard initialReport={measured} />);
+    expect(await screen.findByTestId("watch-signup")).toBeTruthy();
     expect(screen.getByLabelText(/site to watch/i).value).toBe(measured.target_domain);
   });
 

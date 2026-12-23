@@ -394,7 +394,7 @@ export function SecurityEnhanced({ data }) {
               <DataRow label="Google Safe Browsing"
                 value={reputation.safe_browsing?.checked
                   ? (reputation.safe_browsing.flagged ? (reputation.safe_browsing.threat_types || []).join(', ') : 'Clean')
-                  : 'Not configured'} />
+                  : NM} />
               <DataRow label="Blacklists"
                 value={reputation.blacklists?.listed_on?.length > 0
                   ? reputation.blacklists.listed_on.join(', ')
@@ -436,8 +436,8 @@ export function SecurityEnhanced({ data }) {
               )}
               <DataRow label="Certificate Transparency"
                 value={footprint.certificate_transparency?.checked
-                  ? (footprint.certificate_transparency.present ? `Present (${footprint.certificate_transparency.logged_certificates} logged)` : 'Not found')
-                  : 'Unverified'} />
+                  ? (footprint.certificate_transparency.present ? `Present (${footprint.certificate_transparency.logged_certificates} logged)` : 'No entry for this name')
+                  : NM} />
               <MitreRow mitre={footprint.mitre} />
             </>
           )}

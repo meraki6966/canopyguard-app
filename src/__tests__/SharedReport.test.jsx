@@ -52,14 +52,16 @@ function expectClean(container) {
   expect(container.innerHTML).not.toContain(TOKEN);
 }
 
+// The page also asks the engine whether Watch is open. That is not a report.
+const reportCalls = () => fetchMock.mock.calls.filter(([url]) => url !== `${API}/api/health`);
+
 describe("/r/:token", () => {
   it("200: renders the report view for the stored report, with the email gate for the PDF", async () => {
     fetchMock.mockResolvedValue(reply(200, { report: measured, expires_at: share.expires_at }));
     const { container } = mountAt(`/r/${TOKEN}`);
 
     await screen.findByTestId("score-overall");
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(fetchMock.mock.calls[0][0]).toBe(`${API}/api/report/${TOKEN}`);
+    expect(reportCalls().map(([url]) => url)).toEqual([`${API}/api/report/${TOKEN}`]);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("example.com");
     expect(screen.getByTestId("score-seo").textContent).toContain("81");
     // The 90-day promise only holds for a link minted just now.
@@ -107,7 +109,7 @@ describe("/r/:token", () => {
     const { container } = mountAt(`/r/${TOKEN.slice(0, 42)}`);
     await screen.findByPlaceholderText("yourdomain.com");
     expect(container.textContent).toContain("This report link has expired or does not exist. Run a fresh scan below.");
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(reportCalls()).toEqual([]);
     expectClean(container);
   });
 

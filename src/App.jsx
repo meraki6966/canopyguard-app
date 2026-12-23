@@ -5,6 +5,7 @@ import { Link } from "react-router-dom";
 import { SecurityEnhanced } from "./components/SecurityEnhanced";
 import { DribbbleBadge } from "./components/DribbbleBadge";
 import { WatchSignup } from "./components/WatchSignup";
+import { WatchOffer } from "./components/WatchOffer";
 import { OwnershipPanel } from "./components/OwnershipPanel";
 import { MITRE_TECHNIQUES, MitreBadge } from "./mitre";
 import { computeScores } from "./lib/scores";
@@ -213,7 +214,7 @@ function getInsights(r,scores,t){
   const llms=scores.unmeasured.includes("geo")?null:r?.visibility_canopy?.geo_branch?.llms_txt_status;
   const ins=[];
   if(llms==="MISSING"&&policy==="PERMISSIVE")
-    ins.push({l:"CRITICAL",t:t("risks.traffic_leak_title"),b:t("risks.traffic_leak_desc")});
+    ins.push({l:"WARNING",t:t("risks.traffic_leak_title"),b:t("risks.traffic_leak_desc")});
   if(llms==="MISSING"&&typeof policy==="string"&&policy!=="RESTRICTIVE")
     ins.push({l:"WARNING",t:t("risks.blind_assistants_title"),b:t("risks.blind_assistants_desc")});
   if(Array.isArray(eps)&&eps.length>0)
@@ -254,7 +255,7 @@ export function generatePDF(r, email, t) {
   const missingHeaders = arrOrNull(sec?.application_security?.missing_secure_headers);
   const isTrafficLeak = anyOf(typeof llms === "string" ? llms !== "PRESENT_ROOT" : null, typeof policy === "string" ? policy === "PERMISSIVE" : null);
   const isBlindAssistants = scores.unmeasured.includes("aeo") ? null : anyOf(isFalse(sv?.has_any_json_ld), isFalse(sv?.has_faq_json_ld));
-  const isOpenDoor = anyOf(eps ? eps.length > 0 : null, isFalse(sec?.ai_crawl_risk?.rate_limiting_active));
+  const isOpenDoor = eps ? eps.length > 0 : null;
   const isFoundationCrack = anyOf(isFalse(sec?.tls?.valid), missingHeaders ? missingHeaders.length > 2 : null);
 
   // Cross-reference intelligence for page 1
@@ -342,7 +343,7 @@ export function generatePDF(r, email, t) {
     const { reputation, footprint, domain_email, sensitive_files, supabase_exposure } = se;
     layer("Malware & Reputation", reputation, reputation => [
       seRow("Status", nm(reputation.status)),
-      seRow("Google Safe Browsing", reputation.safe_browsing?.checked ? (reputation.safe_browsing.flagged ? (reputation.safe_browsing.threat_types || []).join(", ") : "Clean") : "Not configured"),
+      seRow("Google Safe Browsing", reputation.safe_browsing?.checked ? (reputation.safe_browsing.flagged ? (reputation.safe_browsing.threat_types || []).join(", ") : "Clean") : NM),
       seRow("Blacklists", reputation.blacklists?.listed_on?.length > 0 ? reputation.blacklists.listed_on.join(", ") : (reputation.blacklists?.services_checked > 0 && Array.isArray(reputation.blacklists.listed_on) ? `Clean (${reputation.blacklists.services_checked} checked)` : NM)),
       reputation.reasons?.length > 0 ? seRow("Reason", reputation.reasons.join("; ")) : "",
     ]);
@@ -356,7 +357,7 @@ export function generatePDF(r, email, t) {
         seRow("TLS ciphers supported", footprint.tls_ciphers?.supported?.length),
         footprint.tls_ciphers?.weak_supported?.length > 0 ? seRow("Weak ciphers", footprint.tls_ciphers.weak_supported.join(", ")) : "",
         footprint.tls_ciphers?.weak_protocols_supported?.length > 0 ? seRow("Deprecated protocols", footprint.tls_ciphers.weak_protocols_supported.join(", ")) : "",
-        seRow("Certificate Transparency", footprint.certificate_transparency?.checked ? (footprint.certificate_transparency.present ? `Present (${footprint.certificate_transparency.logged_certificates} logged)` : "Not found") : "Unverified"),
+        seRow("Certificate Transparency", footprint.certificate_transparency?.checked ? (footprint.certificate_transparency.present ? `Present (${footprint.certificate_transparency.logged_certificates} logged)` : "No entry for this name") : NM),
       ];
     });
     layer("DNS & Email Depth", domain_email, domain_email => [
@@ -546,7 +547,7 @@ ${compliance.map(c => c.pass === null
 
 <h2>${t("pdf.risks_summary_title")}</h2>
 
-${riskBox(isTrafficLeak, "critical", "traffic_leak")}
+${riskBox(isTrafficLeak, "warning", "traffic_leak")}
 ${riskBox(isBlindAssistants, "warning", "blind_assistants")}
 ${riskBox(isOpenDoor, "critical", "exposed_endpoints")}
 ${riskBox(isFoundationCrack, "critical", "foundation_crack")}
@@ -685,8 +686,8 @@ function MethodologyPage({onBack}){
   <div style={{maxWidth:760,margin:"0 auto",padding:"48px 20px"}}><p style={{color:C.grayDark,fontSize:10,fontFamily:mono,letterSpacing:2,margin:"0 0 8px"}}>DOCUMENTATION</p><h1 style={{fontSize:36,fontWeight:700,fontFamily:heading,letterSpacing:-1,margin:"0 0 8px"}}>Scoring <span style={{color:C.gold}}>Methodology</span></h1><p style={{fontSize:16,color:C.muted,lineHeight:1.8,margin:"0 0 48px"}}>How every score is calculated, what the weights are, and why. Published so you can verify, challenge, and improve.</p>
   <S><H>SEO Score (0 to 100) · 14 Signals</H><P>Measures how well search engines can crawl, index, and rank your site. Scoring 100 requires fast response, 1500+ words, 20+ internal links, perfect meta tags, and a sitemap.</P><W label="Crawlable" val="0.10"/><W label="Exactly 1 H1 (multiple penalized)" val="0.10"/><W label="Meta description + ideal length (120-160)" val="0.10"/><W label="Title tag + ideal length (30-60)" val="0.10"/><W label="Canonical URL match" val="0.08"/><W label="Viewport meta tag" val="0.05"/><W label="HTML lang attribute" val="0.03"/><W label="Image alt text coverage" val="0.08"/><W label="Word count (gradient: 200/500/1500+)" val="0.10"/><W label="Internal links (gradient: 5/10/20+)" val="0.10"/><W label="Sitemap.xml exists" val="0.06"/><W label="Response time (under 1s/3s/3s+)" val="0.05"/><W label="H2 heading structure" val="0.05"/></S>
   <S><H>AEO Score (0 to 100) · 10 Signals</H><P>Measures how well AI answer engines can extract and cite your content. Requires multiple schema types, 5+ FAQ items, and strong Q&A density for full marks.</P><W label="Any JSON-LD present" val="0.10"/><W label="Organization schema" val="0.12"/><W label="FAQ schema" val="0.10"/><W label="FAQ item count (1/3/5+)" val="0.12"/><W label="LocalBusiness schema" val="0.08"/><W label="Breadcrumb schema" val="0.06"/><W label="Schema type diversity (1/2/4+)" val="0.10"/><W label="Zero validation errors" val="0.10"/><W label="Q&A density" val="0.12"/><W label="JSON-LD block count (1/2/3+)" val="0.10"/></S>
-  <S><H>GEO Score (0 to 100) · 8 Signals</H><P>Measures how generative AI models chunk, retrieve, and cite your pages. Based on how RAG systems process content.</P><W label="Chunking efficiency" val="0.25"/><W label="Citation precision" val="0.20"/><W label="llms.txt present + length bonus" val="0.23"/><W label="Content depth by word count" val="0.10"/><W label="Lists present" val="0.05"/><W label="Tables present" val="0.04"/><W label="Heading-to-content ratio" val="0.08"/><W label="Baseline reachability" val="0.05"/></S>
-  <S><H>Security Score (0 to 100) · 73 Signals</H><P>External security posture. Individual headers weighted by protective scope. Scoring 100 requires all headers, HSTS 1yr+, HTTPS redirect, balanced AI policy, and secure cookies. The 15 weighted signals below form the base posture score; v3.3 blends in additional checks across ten enhanced layers: TLS certificate depth, DNS security quality, HTTP response analysis, HTML source parsing, path/exposure probing, malware &amp; reputation (Google Safe Browsing + blacklists), expanded footprint (Subresource Integrity, cookie flags, full TLS cipher enumeration, certificate transparency), DNS &amp; email depth (SPF mechanisms, DMARC policy, registrar lock + expiration), sensitive-file exposure, and Supabase anonymous exposure (whether the public key in the site's own code can read common tables; no rows are collected). That brings the total to 73 security signals. Each finding identifies the exposure condition associated with a MITRE ATT&amp;CK technique. Path probing, sensitive files, Supabase, ciphers, CORS and server methods run only for a site whose owner has verified it, and are left out of the score otherwise.</P><W label="TLS valid" val="0.10"/><W label="HSTS + max-age bonus" val="0.08"/><W label="HTTPS redirect" val="0.08"/><W label="Content-Security-Policy" val="0.08"/><W label="Strict-Transport-Security" val="0.06"/><W label="X-Frame-Options" val="0.05"/><W label="X-Content-Type-Options" val="0.04"/><W label="Referrer-Policy" val="0.04"/><W label="Permissions-Policy" val="0.04"/><W label="Cookie security flags" val="0.06"/><W label="AI crawl policy" val="0.08"/><W label="Bot awareness" val="0.06"/><W label="Rate limiting" val="0.04"/><W label="No exposed endpoints" val="0.08"/><W label="Data provenance" val="0.04"/></S>
+  <S><H>GEO Score (0 to 100) · 8 Signals</H><P>Measures how generative AI models chunk, retrieve, and cite your pages. Based on how RAG systems process content.</P><W label="Chunking efficiency" val="0.25"/><W label="Citation precision (share of numbers and names in the text)" val="0.20"/><W label="llms.txt present + length bonus" val="0.23"/><W label="Content depth by word count" val="0.10"/><W label="Lists present" val="0.05"/><W label="Tables present" val="0.04"/><W label="Heading-to-content ratio" val="0.08"/><W label="Baseline reachability" val="0.05"/></S>
+  <S><H>Security Score (0 to 100) · 73 Signals</H><P>External security posture. Individual headers weighted by protective scope. Scoring 100 requires all headers, HSTS 1yr+, HTTPS redirect, balanced AI policy, and secure cookies. The 15 weighted signals below form the base posture score; v3.3 blends in additional checks across ten enhanced layers: TLS certificate depth, DNS security quality, HTTP response analysis, HTML source parsing, path/exposure probing, malware &amp; reputation (public blacklists, and Google Safe Browsing where the report shows a result), expanded footprint (Subresource Integrity, cookie flags, full TLS cipher enumeration, certificate transparency), DNS &amp; email depth (SPF mechanisms, DMARC policy, registrar lock + expiration), sensitive-file exposure, and Supabase anonymous exposure (whether the public key in the site's own code can read common tables; no rows are collected). That brings the total to 73 security signals. Each finding identifies the exposure condition associated with a MITRE ATT&amp;CK technique. Path probing, sensitive files, Supabase, ciphers, CORS and server methods run only for a site whose owner has verified it, and are left out of the score otherwise.</P><W label="TLS valid" val="0.10"/><W label="HSTS + max-age bonus" val="0.08"/><W label="HTTPS redirect" val="0.08"/><W label="Content-Security-Policy" val="0.08"/><W label="Strict-Transport-Security" val="0.06"/><W label="X-Frame-Options" val="0.05"/><W label="X-Content-Type-Options" val="0.04"/><W label="Referrer-Policy" val="0.04"/><W label="Permissions-Policy" val="0.04"/><W label="Cookie security flags" val="0.06"/><W label="AI crawl policy" val="0.08"/><W label="AI crawler rules in robots.txt" val="0.06"/><W label="Crawl-delay line in robots.txt" val="0.04"/><W label="No exposed endpoints" val="0.08"/><W label="Data provenance" val="0.04"/></S>
   <S style={{borderColor:C.goldBorder}}><H>Open Methodology</H><P>This scoring system is published so anyone can verify how their score was calculated. If you believe a weight is wrong or a signal is missing, reach out. The methodology improves from real-world feedback.</P><P>Adam McClarin, CISSP · Meraki is Love Digital | Soulful Tech™</P></S>
   </div></div>}
 
@@ -805,6 +806,6 @@ export default function CanopyGuard({initialReport=null,initialNotice=""}={}){
     <p style={{color:C.grayDark,fontSize:11,marginTop:24,fontFamily:mono}}>{t("dashboard.cta.author")}</p>
   </div>
   {/* Canopy Guard Watch: paid weekly rescans, billed by invoice */}
-  <WatchSignup domain={report.target_domain||""} email={capturedEmail||""}/>
+  <WatchOffer><WatchSignup domain={report.target_domain||""} email={capturedEmail||""}/></WatchOffer>
   <div style={{textAlign:"center",padding:"20px 0",borderTop:`1px solid ${C.blackBorder}`}}><p style={{fontSize:11,color:C.grayDark,margin:"0 0 4px"}}>{t("dashboard.footer.built_by")}</p><a href="/privacy" style={{fontSize:11,color:C.grayDark,textDecoration:"underline"}}>{t("dashboard.footer.privacy_policy")}</a></div>
   </div></div></GeneratedFixesContext.Provider>}

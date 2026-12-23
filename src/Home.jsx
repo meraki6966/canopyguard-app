@@ -488,7 +488,7 @@ export default function Home({ domain, setDomain, startScan, scanError, inputRef
             </div>
             <div className="faq-item">
               <div className="faq-q">Does scanning my site affect its performance or SEO?</div>
-              <div className="faq-a">No. Canopy Guard reads only publicly available information, the same data any search engine crawler sees. We do not touch your server, database, or code. Running a scan has zero impact on your site performance or rankings.</div>
+              <div className="faq-a">No. A free scan reads your page, a few public files like robots.txt, and public records about your domain. It makes a small number of ordinary requests, so visitors will not notice it, and it does not affect your rankings. Checks that look for exposed files or open database tables run only after you prove you own the site.</div>
             </div>
             <div className="faq-item">
               <div className="faq-q">What does MITRE ATT&CK mean for my website?</div>
@@ -496,7 +496,7 @@ export default function Home({ domain, setDomain, startScan, scanError, inputRef
             </div>
             <div className="faq-item">
               <div className="faq-q">What does the security scan check?</div>
-              <div className="faq-a">Across ten security layers it covers TLS, DNS, HTTP headers, HTML vulnerabilities, and exposed paths, plus five expanded checks: <strong>malware and reputation</strong> (Google Safe Browsing and common blacklists, reported as Clean, Flagged, or Blacklisted); an <strong>expanded footprint</strong> (Subresource Integrity on scripts and stylesheets, Secure and HttpOnly cookie flags, full TLS cipher-suite enumeration with weak-cipher warnings, and certificate transparency log presence); <strong>DNS and email depth</strong> (exact SPF mechanisms and qualifier strength, DMARC policy of none, quarantine, or reject, and registrar lock with days until expiration, with domains expiring within 60 days flagged as a hijacking risk); <strong>exposed sensitive file detection</strong> for paths like /.env, /.git/config, /wp-config.php.bak, /.aws/credentials, and /admin, where any publicly accessible path is reported as Critical; and <strong>Supabase anonymous exposure detection</strong>, which replays a Supabase anon key shipped in the site's own client code, read-only, against common table names and reports any table that returns live rows to an anonymous request as Critical (Row Level Security disabled or misconfigured). Every check is passive and read-only.</div>
+              <div className="faq-a">Across ten security layers it covers TLS, DNS, HTTP headers, HTML vulnerabilities, and exposed paths, plus five expanded checks: <strong>malware and reputation</strong> (Google Safe Browsing and common blacklists, reported as Clean, Flagged, or Blacklisted); an <strong>expanded footprint</strong> (Subresource Integrity on scripts and stylesheets, Secure and HttpOnly cookie flags, full TLS cipher-suite enumeration with weak-cipher warnings, and certificate transparency log presence); <strong>DNS and email depth</strong> (exact SPF mechanisms and qualifier strength, DMARC policy of none, quarantine, or reject, and registrar lock with days until expiration, with domains expiring within 60 days flagged as a hijacking risk); <strong>exposed sensitive file detection</strong> for paths like /.env, /.git/config, /wp-config.php.bak, /.aws/credentials, and /admin, where any publicly accessible path is reported as Critical; and <strong>Supabase anonymous exposure detection</strong>, which uses the public key in your site's own code to ask whether common tables can be read by anyone, without collecting any rows, and reports a readable table as Critical (Row Level Security disabled or misconfigured). The checks for exposed files, open Supabase tables, weak ciphers and risky server settings run only after you prove you own the site. No check writes to a site or changes anything on it.</div>
             </div>
             <div className="faq-item">
               <div className="faq-q">My score is low. What do I do next?</div>
@@ -508,7 +508,7 @@ export default function Home({ domain, setDomain, startScan, scanError, inputRef
             </div>
             <div className="faq-item">
               <div className="faq-q">Is my site data private?</div>
-              <div className="faq-a">Yes. Canopy Guard only scans publicly available data, the same information any search engine sees. We do not store your site's private content, login credentials, or analytics. We do store your scan results for 90 days so your report link keeps working. The link cannot be guessed, and anyone who has it can view that report. See our <Link to="/privacy">Privacy Policy</Link> for full details.</div>
+              <div className="faq-a">Yes. We do not log in to your site, and we do not store your site's private content, login credentials, or analytics. We do store your scan results for 90 days so your report link keeps working. The link cannot be guessed, and anyone who has it can view that report. See our <Link to="/privacy">Privacy Policy</Link> for full details.</div>
             </div>
             <div className="faq-item">
               <div className="faq-q">Do I need an account to get my full report?</div>
@@ -601,6 +601,8 @@ export default function Home({ domain, setDomain, startScan, scanError, inputRef
                 <li><a href="#faq">FAQ</a></li>
                 <li><a href={CALENDLY} target="_blank" rel="noopener noreferrer">Book a call</a></li>
                 <li><Link to="/privacy">Privacy Policy</Link></li>
+                <li><Link to="/security">Security</Link></li>
+                <li><Link to="/ai">How we use AI</Link></li>
               </ul>
             </div>
           </div>
@@ -608,6 +610,8 @@ export default function Home({ domain, setDomain, startScan, scanError, inputRef
             <div className="footer-copy">© 2026 Meraki is Love, LLC · Friendswood, Texas · All rights reserved</div>
             <div className="footer-bottom-links">
               <Link to="/privacy">Privacy</Link>
+              <Link to="/security">Security</Link>
+              <Link to="/ai">AI</Link>
               <a href="#methodology">Methodology</a>
               <a href={CALENDLY} target="_blank" rel="noopener noreferrer">Contact</a>
             </div>

@@ -237,7 +237,10 @@
       "status_skipped": "SKIPPED",
       "status_failed": "COULD NOT GENERATE",
       "err_generic": "Unable to generate right now. Try again in a moment.",
-      "err_no_token": "Could not verify your email for this domain. Re-enter it and try again."
+      "err_no_token": "Could not verify your email for this domain. Re-enter it and try again.",
+      "disclosure": "AI wrote these drafts. Read them before you publish.",
+      "report": "Report a problem",
+      "about": "How we use AI"
     }
   },
   "share": {

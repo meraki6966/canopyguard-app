@@ -29,7 +29,7 @@ export default function Privacy() {
           <div className="privacy-block">
             <p>Canopy Guard is operated by Adam McClarin, founder of Meraki is Love, LLC (Soulful Tech™), based in Friendswood, Texas. This policy explains what data we collect, how we use it, and what we do not do with it.</p>
             <h3>What we scan</h3>
-            <p>When you submit a URL, Canopy Guard reads only publicly available information, the same data any search engine crawler would see. We do not access your server files, database, analytics account, or any content behind a login.</p>
+            <p>When you submit a URL, Canopy Guard reads that page, a few public files such as robots.txt and sitemap.xml, and public records about the domain. We do not log in to anything. If you prove that you own the site, the scan also checks whether files, server settings and Supabase tables that should be private can be reached from outside. It reports what is reachable. It collects no database rows and changes nothing.</p>
             <h3>Report links</h3>
             <p>When you run a scan, we store the results for 90 days so the link to your report keeps working. The stored results describe the public website you scanned. Each link contains a long random code that cannot be guessed. Anyone who has the link can view that report, so share it only with people you want to see it. After 90 days the link stops working and the stored results are deleted.</p>
             <h3>Canopy Guard Watch</h3>
@@ -40,10 +40,16 @@ export default function Privacy() {
               <li>The domain you submitted for audit</li>
               <li>Your audit scores and findings</li>
             </ul>
-            <p>This information is stored securely in our lead management system. It is used to send your report and to follow up if you have questions about your findings.</p>
+            <p>This information is stored in Notion. Your report email and one follow-up a day later are sent through Resend. We keep the record until you ask us to delete it, which you can do at any time by emailing hello@merakislove.com.</p>
+            <h3>AI-written content</h3>
+            <p>If you press the button to generate FAQ schema or a meta description, the public text of the page you scanned is sent to Anthropic, whose model writes the draft. Your name and email address are not sent. <Link to="/ai">How Canopy Guard uses AI</Link> has the details.</p>
+            <h3>Abuse protection</h3>
+            <p>To stop people misusing the scanner, we count requests by IP address in memory for up to a day. Our security log keeps a scrambled code in place of the address.</p>
+            <h3>Who handles this data for us</h3>
+            <p>Vercel and Railway host the site and the scanner. Notion, Resend, SendGrid and Anthropic handle the data described above. The <Link to="/security">security page</Link> lists each one.</p>
             <h3>What we do not do</h3>
             <ul>
-              <li>We do not sell your data to third parties</li>
+              <li>We do not sell your data</li>
               <li>We do not share your information with advertisers</li>
               <li>We do not store passwords, private site content, or payment information</li>
               <li>We do not use cookies for advertising or cross-site tracking</li>
@@ -54,7 +60,7 @@ export default function Privacy() {
             <p>We take reasonable precautions to protect the information we collect. Adam holds a CISSP, and the same standard he applies to client systems applies to this data.</p>
             <h3>Contact</h3>
             <p>Questions about this policy? Email <strong>hello@merakislove.com</strong> or <a href={CALENDLY} target="_blank" rel="noopener noreferrer" style={{ color: "var(--mid)" }}>book a call</a>.</p>
-            <div className="privacy-date">Last updated: October 2026 · Meraki is Love, LLC · Friendswood, Texas</div>
+            <div className="privacy-date">Last updated: December 2026 · Meraki is Love, LLC · Friendswood, Texas</div>
           </div>
         </div>
       </section>

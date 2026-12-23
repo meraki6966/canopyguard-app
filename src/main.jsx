@@ -6,6 +6,8 @@ import './i18n.js'
 import App from './App.jsx'
 import Compare from './pages/Compare.jsx'
 import Privacy from './pages/Privacy.jsx'
+import Security from './pages/Security.jsx'
+import Ai from './pages/Ai.jsx'
 import Blog from './pages/Blog.jsx'
 import BlogPost from './pages/BlogPost.jsx'
 import SharedReport from './pages/SharedReport.jsx'
@@ -34,6 +36,8 @@ export const routes = [
       { index: true, element: <App /> },
       { path: 'compare', element: <Compare /> },
       { path: 'privacy', element: <Privacy /> },
+      { path: 'security', element: <Security /> },
+      { path: 'ai', element: <Ai /> },
       { path: 'blog', element: <Blog /> },
       {
         path: 'blog/:slug',

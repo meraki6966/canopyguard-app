@@ -186,6 +186,22 @@
       "missing_headers": "Missing Headers",
       "vulnerable_libs": "Vulnerable Libraries"
     },
+    "findings": {
+      "title": "Security findings by severity",
+      "note": "The main security findings from this scan, most serious first. The ten layer cards hold the full detail. OWASP labels sort web findings by OWASP Top 10:2025 category. They do not mean a full OWASP test was run."
+    },
+    "crawlers": {
+      "title": "AI crawlers",
+      "note": "What your robots.txt asks of each AI crawler for the homepage. A firewall can still block one that is allowed here. Not part of the score.",
+      "search": "Search: can send you visitors",
+      "training": "Model training: your choice",
+      "allowed": "Allowed",
+      "blocked": "Blocked"
+    },
+    "bots": {
+      "title": "Bot protection",
+      "note": "Services that show in the page's public response. We do not test them. Not part of the score."
+    },
     "cta": {
       "get_full_title": "Get your full",
       "get_full_report": "report",

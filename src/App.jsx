@@ -6,6 +6,8 @@ import { SecurityEnhanced } from "./components/SecurityEnhanced";
 import { DribbbleBadge } from "./components/DribbbleBadge";
 import { WatchSignup } from "./components/WatchSignup";
 import { WatchOffer } from "./components/WatchOffer";
+import { SecurityFindings, VisibleControls, FindingLabels } from "./components/VisibleControls";
+import { getSecurityFindings, getAiCrawlers, getBotProtection, botProtectionText, labelFor } from "./lib/findings.js";
 import { OwnershipPanel } from "./components/OwnershipPanel";
 import { MITRE_TECHNIQUES, MitreBadge } from "./mitre";
 import { computeScores } from "./lib/scores";
@@ -408,6 +410,19 @@ export function generatePDF(r, email, t) {
 </div>`;
   };
 
+  const findings = getSecurityFindings(r, scores);
+  const findingsHtml = findings.length ? `<h2>${t("dashboard.findings.title")}</h2>
+<p class="risk-desc">${t("dashboard.findings.note")}</p>
+${findings.map(f => { const tx = actionText(f, t); return `<div class="action-box" data-finding="${f.key}"><strong>${esc(tx.title)}</strong> <span style="font-size:9px;font-weight:700;color:#555">${f.severity.toUpperCase()}${f.owasp ? ` · OWASP ${f.owasp.code} ${esc(f.owasp.name)}` : ""}</span><br><span style="color:#555;font-size:10px">${esc(tx.desc)}</span></div>`; }).join("")}` : "";
+  const crawlers = getAiCrawlers(r);
+  const crawlersHtml = crawlers ? `<h2>${t("dashboard.crawlers.title")}</h2>
+<p class="risk-desc">${t("dashboard.crawlers.note")}</p>
+${["search", "training"].map(use => `<div class="se-row"><span class="se-row-label">${t(`dashboard.crawlers.${use}`)}</span><span class="se-row-val">${esc(crawlers.filter(c => c.use === use).map(c => `${c.token}: ${t(c.allowed ? "dashboard.crawlers.allowed" : "dashboard.crawlers.blocked")}`).join(", "))}</span></div>`).join("")}` : "";
+  const bots = getBotProtection(r);
+  const botsHtml = bots ? `<h2>${t("dashboard.bots.title")}</h2>
+<p class="risk-desc">${t("dashboard.bots.note")}</p>
+<p class="risk-desc">${esc(botProtectionText(bots).join(" "))}</p>` : "";
+
   const seSection = se ? `
 <!-- PAGE 3: Security Posture — 10 Layer Analysis -->
 <div class="page-break"></div>
@@ -552,6 +567,10 @@ ${riskBox(isBlindAssistants, "warning", "blind_assistants")}
 ${riskBox(isOpenDoor, "critical", "exposed_endpoints")}
 ${riskBox(isFoundationCrack, "critical", "foundation_crack")}
 
+${findingsHtml}
+${crawlersHtml}
+${botsHtml}
+
 ${seSection}
 
 <div class="cta">
@@ -688,6 +707,7 @@ function MethodologyPage({onBack}){
   <S><H>AEO Score (0 to 100) · 10 Signals</H><P>Measures how well AI answer engines can extract and cite your content. Requires multiple schema types, 5+ FAQ items, and strong Q&A density for full marks.</P><W label="Any JSON-LD present" val="0.10"/><W label="Organization schema" val="0.12"/><W label="FAQ schema" val="0.10"/><W label="FAQ item count (1/3/5+)" val="0.12"/><W label="LocalBusiness schema" val="0.08"/><W label="Breadcrumb schema" val="0.06"/><W label="Schema type diversity (1/2/4+)" val="0.10"/><W label="Zero validation errors" val="0.10"/><W label="Q&A density" val="0.12"/><W label="JSON-LD block count (1/2/3+)" val="0.10"/></S>
   <S><H>GEO Score (0 to 100) · 8 Signals</H><P>Measures how generative AI models chunk, retrieve, and cite your pages. Based on how RAG systems process content.</P><W label="Chunking efficiency" val="0.25"/><W label="Citation precision (share of numbers and names in the text)" val="0.20"/><W label="llms.txt present + length bonus" val="0.23"/><W label="Content depth by word count" val="0.10"/><W label="Lists present" val="0.05"/><W label="Tables present" val="0.04"/><W label="Heading-to-content ratio" val="0.08"/><W label="Baseline reachability" val="0.05"/></S>
   <S><H>Security Score (0 to 100) · 73 Signals</H><P>External security posture. Individual headers weighted by protective scope. Scoring 100 requires all headers, HSTS 1yr+, HTTPS redirect, balanced AI policy, and secure cookies. The 15 weighted signals below form the base posture score; v3.3 blends in additional checks across ten enhanced layers: TLS certificate depth, DNS security quality, HTTP response analysis, HTML source parsing, path/exposure probing, malware &amp; reputation (public blacklists, and Google Safe Browsing where the report shows a result), expanded footprint (Subresource Integrity, cookie flags, full TLS cipher enumeration, certificate transparency), DNS &amp; email depth (SPF mechanisms, DMARC policy, registrar lock + expiration), sensitive-file exposure, and Supabase anonymous exposure (whether the public key in the site's own code can read common tables; no rows are collected). That brings the total to 73 security signals. Each finding identifies the exposure condition associated with a MITRE ATT&amp;CK technique. Path probing, sensitive files, Supabase, ciphers, CORS and server methods run only for a site whose owner has verified it, and are left out of the score otherwise.</P><W label="TLS valid" val="0.10"/><W label="HSTS + max-age bonus" val="0.08"/><W label="HTTPS redirect" val="0.08"/><W label="Content-Security-Policy" val="0.08"/><W label="Strict-Transport-Security" val="0.06"/><W label="X-Frame-Options" val="0.05"/><W label="X-Content-Type-Options" val="0.04"/><W label="Referrer-Policy" val="0.04"/><W label="Permissions-Policy" val="0.04"/><W label="Cookie security flags" val="0.06"/><W label="AI crawl policy" val="0.08"/><W label="AI crawler rules in robots.txt" val="0.06"/><W label="Crawl-delay line in robots.txt" val="0.04"/><W label="No exposed endpoints" val="0.08"/><W label="Data provenance" val="0.04"/></S>
+  <S><H>Labels and Unscored Checks</H><P>Security findings carry a severity and, where one fits, an OWASP Top 10:2025 category. The labels sort what this outside scan found. They are not an OWASP assessment. The AI crawler list reads robots.txt, and the bot protection check names services visible in the page response. Neither one changes a score.</P></S>
   <S style={{borderColor:C.goldBorder}}><H>Open Methodology</H><P>This scoring system is published so anyone can verify how their score was calculated. If you believe a weight is wrong or a signal is missing, reach out. The methodology improves from real-world feedback.</P><P>Adam McClarin, CISSP · Meraki is Love Digital | Soulful Tech™</P></S>
   </div></div>}
 
@@ -794,10 +814,12 @@ export default function CanopyGuard({initialReport=null,initialNotice=""}={}){
   {d.security_enhanced && <SecurityEnhanced data={d.security_enhanced}/>}
   {/* Only on a report just run here: a shared report belongs to whoever ran it. */}
   {!initialReport&&d.ownership?.verified===false&&<OwnershipPanel key={d.target_domain} domain={d.target_domain} onVerified={token=>startScan(d.target_domain,token)}/>}
+  <SecurityFindings report={d} scores={scores}/>
+  <VisibleControls report={d}/>
   {/* Compliance */}
   <div style={{padding:24,background:C.blackCard,border:`1px solid ${C.blackBorder}`,marginBottom:20,borderRadius:6}}><h4 style={{fontSize:12,fontWeight:700,color:C.white,fontFamily:heading,textTransform:"uppercase",letterSpacing:1,margin:"0 0 16px"}}>{t("dashboard.compliance_check")}</h4><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(160px,1fr))",gap:8}}>{compliance.map(c=>{const nm=c.pass===null;const col=nm?C.gray:c.pass?C.green:C.red;return<div key={c.key} data-compliance={c.key} style={{display:"flex",alignItems:"center",gap:8,padding:"8px 12px",background:nm?"transparent":c.pass?C.greenGlow:C.redGlow,border:`1px solid ${nm?C.blackBorder:col+"22"}`,borderRadius:3,flexWrap:"wrap"}}><span style={{fontFamily:mono,fontSize:11,fontWeight:700,color:col}}>{nm?"·":c.pass?"✓":"✗"}</span><span style={{fontSize:12,color:C.muted}}>{t(`dashboard.compliance.${c.key}`)}</span>{nm&&<span style={{fontSize:9,fontFamily:mono,fontWeight:700,letterSpacing:1,color:C.gray}}>{t("dashboard.not_measured_badge","NOT MEASURED")}</span>}</div>})}</div></div>
   {/* Missing Headers */}
-  {missingHeaders.length>0&&<div style={{padding:20,background:C.blackCard,border:`1px solid ${C.blackBorder}`,marginBottom:20,borderRadius:6}}><h4 style={{margin:"0 0 12px",fontSize:12,fontWeight:700,color:C.red,letterSpacing:1,textTransform:"uppercase"}}>{t("dashboard.missing_headers")}</h4><div style={{display:"flex",flexDirection:"column",gap:8,marginBottom:12}}>{missingHeaders.map(h=>{const m=MITRE_TECHNIQUES[h];return<div key={h} style={{display:"flex",flexWrap:"wrap",alignItems:"center",gap:8}}><code style={{padding:"4px 10px",fontSize:11,fontFamily:mono,fontWeight:600,background:C.redGlow,color:C.red,border:`1px solid ${C.red}33`,borderRadius:2}}>{h}</code>{m&&<MitreBadge technique={m}/>}</div>})}</div>{missingHeaders.map(h=><HeaderFix key={h} header={h}/>)}</div>}
+  {missingHeaders.length>0&&<div style={{padding:20,background:C.blackCard,border:`1px solid ${C.blackBorder}`,marginBottom:20,borderRadius:6}}><h4 style={{margin:"0 0 12px",fontSize:12,fontWeight:700,color:C.red,letterSpacing:1,textTransform:"uppercase"}}>{t("dashboard.missing_headers")}</h4><div style={{display:"flex",flexDirection:"column",gap:8,marginBottom:12}}>{missingHeaders.map(h=>{const m=MITRE_TECHNIQUES[h];return<div key={h} style={{display:"flex",flexWrap:"wrap",alignItems:"center",gap:8}}><code style={{padding:"4px 10px",fontSize:11,fontFamily:mono,fontWeight:600,background:C.redGlow,color:C.red,border:`1px solid ${C.red}33`,borderRadius:2}}>{h}</code>{m&&<MitreBadge technique={m}/>}{labelFor(h)&&<FindingLabels {...labelFor(h)}/>}</div>})}</div>{missingHeaders.map(h=><HeaderFix key={h} header={h}/>)}</div>}
   {/* Email, DNS & cookie fixes — engine-generated only (v3.2+) */}
   <EmailDnsFixes/>
   {/* CTA */}

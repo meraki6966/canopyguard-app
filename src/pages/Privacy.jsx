@@ -40,7 +40,7 @@ export default function Privacy() {
               <li>The domain you submitted for audit</li>
               <li>Your audit scores and findings</li>
             </ul>
-            <p>This information is stored in Notion. Your report email and one follow-up a day later are sent through Resend. We keep the record until you ask us to delete it, which you can do at any time by emailing hello@merakislove.com.</p>
+            <p>This information is stored in Notion. Your report email and one follow-up a day later are sent through Resend. We delete the record from Notion 12 months after our last contact with you. If we never spoke, that means 12 months after you downloaded the report. You can ask us to delete it sooner at any time by emailing hello@merakislove.com.</p>
             <h3>AI-written content</h3>
             <p>If you press the button to generate FAQ schema or a meta description, the public text of the page you scanned is sent to Anthropic, whose model writes the draft. Your name and email address are not sent. <Link to="/ai">How Canopy Guard uses AI</Link> has the details.</p>
             <h3>Abuse protection</h3>

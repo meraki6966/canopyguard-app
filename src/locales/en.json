@@ -306,8 +306,9 @@
       "exposed_endpoints_ok": "None of the private server paths we tried answered a request from the public web.",
       "exposed_endpoints_unmeasured": "This check tries server paths that should be private, such as configuration files, backups and admin pages. It runs only when the owner has verified the site.",
       "foundation_crack_title": "Missing basic protections",
-      "foundation_crack_desc": "Basic security settings are missing, including HTTP response headers such as CSP, HSTS and X-Frame-Options, or TLS validation. That leaves the site open to clickjacking and cross-site scripting, and browsers may show warnings that hurt search rankings.",
-      "foundation_crack_ok": "The TLS certificate is valid and most or all of the main security headers are in place.",
+      "foundation_crack_desc": "The site does not send: {{headers}}. These headers tell browsers to block common attacks. Adding them is usually a settings change.",
+      "foundation_crack_tls_desc": "Browsers do not accept this site's certificate, so visitors may see a security warning instead of the page.",
+      "foundation_crack_ok": "The TLS certificate is valid and the main security headers are in place.",
       "foundation_crack_unmeasured": "We could not check the certificate and headers on this scan."
     },
     "status": {

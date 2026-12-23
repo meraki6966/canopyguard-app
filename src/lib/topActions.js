@@ -114,7 +114,8 @@ const CANDIDATES = [
   { key: "cert_expiring", tier: 1, category: "security", fix: null,
     fire: ({ se, fired }) => {
       const days = se?.tls?.cert_expiry_days;
-      if (!isNum(days) || days >= 14) return null;
+      // The engine knows how long the certificate was issued for. A 6-day one with 4 days left is fine.
+      if (!isNum(days) || days >= 14 || se.tls.cert_expiry_status === "healthy") return null;
       if (days < 0) return fired.has("tls_problem") ? null : say("cert_expired");
       if (days === 0) return say("cert_expiring_today");
       return days === 1 ? say("cert_expiring_one") : say("cert_expiring", { days });
@@ -264,6 +265,8 @@ export function rankActions(report, scores = computeScores(report)) {
   // domain the two are the same.
   const page = report?.target_domain || "your site";
   const domain = report?.target_domain ? report.target_domain.split("/")[0] : "your site";
+  // SPF, DMARC and CAA are read from the registered domain, so name that one.
+  const mailDomain = report?.security_enhanced?.dns?.mail_domain || domain;
   const out = [];
   for (const c of CANDIDATES) {
     if (c.category !== "security" && scores.unmeasured.includes(c.category)) continue;
@@ -279,7 +282,7 @@ export function rankActions(report, scores = computeScores(report)) {
       title: TITLES[c.key],
       descKey: `dashboard.actions.${hit.desc}_desc`,
       desc: DESCS[hit.desc],
-      params: { domain, page, ...hit.params },
+      params: { domain: ["spf", "dmarc", "caa"].includes(c.key) ? mailDomain : domain, page, ...hit.params },
     });
   }
   // CANDIDATES is already in tier order; the stable sort keeps it honest if
